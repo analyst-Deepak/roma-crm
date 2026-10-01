@@ -22,6 +22,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { useApi } from '../lib/api';
+import { safeGetItem, safeSetItem } from '../lib/storage';
 import { Lead, LeadStatus, Followup, LeadHistory, User, UserRole, Priority, RescheduleItem } from '../types';
 import { useAuth } from '../hooks/useAuth';
 import { INDIAN_STATES_DISTRICTS } from '../lib/locationData';
@@ -55,7 +56,7 @@ interface LeadDetailsSheetProps {
   lead: Lead | null;
   isOpen: boolean;
   onClose: () => void;
-  onUpdate: () => void;
+  onUpdate: (updatedLead?: Lead) => void;
   currentStageView?: string;
 }
 
@@ -218,83 +219,107 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
     }
     setIsSaving(true);
     try {
-      await request(`/api/leads/${lead?.id}`, {
+      const payload = {
+        company_name: editFormData.company_name,
+        'Party Name': editFormData.company_name,
+        contact_person: editFormData.contact_person,
+        'Person Name': editFormData.contact_person,
+        mobile: editFormData.mobile,
+        'Mobile No. ': editFormData.mobile,
+        alternate_mobile: editFormData.alternate_mobile,
+        email: editFormData.email,
+        'Gmail ID': editFormData.email,
+        address: editFormData.address,
+        'Address': editFormData.address,
+        city: editFormData.city,
+        state: editFormData.state,
+        'State': editFormData.state,
+        district: editFormData.district,
+        'District': editFormData.district,
+        product: editFormData.product,
+        source: editFormData.source,
+        'Source': editFormData.source,
+        priority: editFormData.priority,
+        expected_value: Number(editFormData.expected_value || 0),
+        notes: editFormData.notes,
+        'Last Remarks': editFormData.notes,
+        followup_date: editFormData.followup_date,
+        'Follow Up date': editFormData.followup_date,
+        lead_actual_date: formatDateToDMY(editFormData.lead_actual_date),
+        product_details: editFormData.product_details,
+        mcb_requirement: editFormData.mcb_requirement,
+        pain_points: editFormData.pain_points,
+        kit_details: editFormData.kit_details,
+        meeting_followup_date: formatDateToDMY(editFormData.meeting_followup_date),
+        meeting_actual_date: formatDateToDMY(editFormData.meeting_actual_date),
+        meeting_status: editFormData.meeting_status,
+        reschedule_date: formatDateToDMY(editFormData.reschedule_date),
+        discussion_points: editFormData.discussion_points,
+        meeting_person_name: editFormData.meeting_person_name,
+        meeting_number: editFormData.meeting_number,
+        bullet_point_remarks: editFormData.bullet_point_remarks,
+        meeting_url: editFormData.meeting_url,
+        tech_actual_date: formatDateToDMY(editFormData.tech_actual_date),
+        tech_status: editFormData.tech_status,
+        tech_kit_url: editFormData.tech_kit_url,
+        sample_actual_date: formatDateToDMY(editFormData.sample_actual_date),
+        sample_status: editFormData.sample_status,
+        sample_product_name: editFormData.sample_product_name,
+        sample_qty: editFormData.sample_qty,
+        sample_dispatch_date: formatDateToDMY(editFormData.sample_dispatch_date),
+        sample_remark: editFormData.sample_remark,
+        sample_attachment: editFormData.sample_attachment,
+        negotiation_actual_date: formatDateToDMY(editFormData.negotiation_actual_date),
+        negotiation_status: editFormData.negotiation_status,
+        quotation_url: editFormData.quotation_url,
+        unit: editFormData.unit,
+        final_price: editFormData.final_price,
+        quantity: editFormData.quantity,
+        payment_terms: editFormData.payment_terms,
+        delivery_schedule: editFormData.delivery_schedule,
+        party_type: editFormData.party_type,
+        negotiation_remark: editFormData.negotiation_remark,
+        negotiation_kit_url: editFormData.negotiation_kit_url,
+        order_actual_date: formatDateToDMY(editFormData.order_actual_date),
+        order_copy_url: editFormData.order_copy_url,
+        delivery_in: editFormData.delivery_in,
+        unloading: editFormData.unloading,
+        motor_pump_requirement: editFormData.motor_pump_requirement,
+        transport: editFormData.transport,
+        order_remark: editFormData.order_remark,
+        order_attachment_url: editFormData.order_attachment_url,
+        order_status: editFormData.order_status,
+      };
+
+      const res = await request(`/api/leads/${lead?.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({
-          company_name: editFormData.company_name,
-          'Party Name': editFormData.company_name,
-          contact_person: editFormData.contact_person,
-          'Person Name': editFormData.contact_person,
-          mobile: editFormData.mobile,
-          'Mobile No. ': editFormData.mobile,
-          alternate_mobile: editFormData.alternate_mobile,
-          email: editFormData.email,
-          'Gmail ID': editFormData.email,
-          address: editFormData.address,
-          'Address': editFormData.address,
-          city: editFormData.city,
-          state: editFormData.state,
-          'State': editFormData.state,
-          district: editFormData.district,
-          'District': editFormData.district,
-          product: editFormData.product,
-          source: editFormData.source,
-          'Source': editFormData.source,
-          priority: editFormData.priority,
-          expected_value: Number(editFormData.expected_value || 0),
-          notes: editFormData.notes,
-          'Last Remarks': editFormData.notes,
-          followup_date: editFormData.followup_date,
-          'Follow Up date': editFormData.followup_date,
-          lead_actual_date: formatDateToDMY(editFormData.lead_actual_date),
-          product_details: editFormData.product_details,
-          mcb_requirement: editFormData.mcb_requirement,
-          pain_points: editFormData.pain_points,
-          kit_details: editFormData.kit_details,
-          meeting_followup_date: formatDateToDMY(editFormData.meeting_followup_date),
-          meeting_actual_date: formatDateToDMY(editFormData.meeting_actual_date),
-          meeting_status: editFormData.meeting_status,
-          reschedule_date: formatDateToDMY(editFormData.reschedule_date),
-          discussion_points: editFormData.discussion_points,
-          meeting_person_name: editFormData.meeting_person_name,
-          meeting_number: editFormData.meeting_number,
-          bullet_point_remarks: editFormData.bullet_point_remarks,
-          meeting_url: editFormData.meeting_url,
-          tech_actual_date: formatDateToDMY(editFormData.tech_actual_date),
-          tech_status: editFormData.tech_status,
-          tech_kit_url: editFormData.tech_kit_url,
-          sample_actual_date: formatDateToDMY(editFormData.sample_actual_date),
-          sample_status: editFormData.sample_status,
-          sample_product_name: editFormData.sample_product_name,
-          sample_qty: editFormData.sample_qty,
-          sample_dispatch_date: formatDateToDMY(editFormData.sample_dispatch_date),
-          sample_remark: editFormData.sample_remark,
-          sample_attachment: editFormData.sample_attachment,
-          negotiation_actual_date: formatDateToDMY(editFormData.negotiation_actual_date),
-          negotiation_status: editFormData.negotiation_status,
-          quotation_url: editFormData.quotation_url,
-          unit: editFormData.unit,
-          final_price: editFormData.final_price,
-          quantity: editFormData.quantity,
-          payment_terms: editFormData.payment_terms,
-          delivery_schedule: editFormData.delivery_schedule,
-          party_type: editFormData.party_type,
-          negotiation_remark: editFormData.negotiation_remark,
-          negotiation_kit_url: editFormData.negotiation_kit_url,
-          order_actual_date: formatDateToDMY(editFormData.order_actual_date),
-          order_copy_url: editFormData.order_copy_url,
-          delivery_in: editFormData.delivery_in,
-          unloading: editFormData.unloading,
-          motor_pump_requirement: editFormData.motor_pump_requirement,
-          transport: editFormData.transport,
-          order_remark: editFormData.order_remark,
-          order_attachment_url: editFormData.order_attachment_url,
-          order_status: editFormData.order_status,
-        })
+        body: JSON.stringify(payload)
       });
+
+      const updatedLead = {
+        ...lead,
+        ...payload,
+        ...((res && typeof res === 'object') ? res : {}),
+        id: lead?.id,
+      } as Lead;
+
+      try {
+        const cached = safeGetItem('crm_leads_cache');
+        if (cached) {
+          const cachedLeads = JSON.parse(cached);
+          if (Array.isArray(cachedLeads)) {
+            const nextLeads = cachedLeads.map((item: Lead) => (
+              item.id === lead?.id ? { ...item, ...updatedLead } : item
+            ));
+            safeSetItem('crm_leads_cache', JSON.stringify(nextLeads));
+            window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextLeads }));
+          }
+        }
+      } catch (e) {}
+
       toast.success("Lead details updated successfully!");
       setIsEditing(false);
-      onUpdate();
+      onUpdate(updatedLead);
     } catch (err: any) {
       toast.error(err.message || "Failed to update lead");
     } finally {
@@ -328,8 +353,31 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
             method: 'PATCH',
             body: JSON.stringify({ owner_id: newOwnerId })
         });
+        const updatedLead = { 
+          ...lead, 
+          owner_id: newOwnerId,
+          sales_person_name: newOwnerId,
+          sales_person: newOwnerId,
+          'Sales Person Name': newOwnerId,
+          id: lead?.id 
+        } as Lead;
+
+        try {
+          const cached = safeGetItem('crm_leads_cache');
+          if (cached) {
+            const cachedLeads = JSON.parse(cached);
+            if (Array.isArray(cachedLeads)) {
+              const nextLeads = cachedLeads.map((item: Lead) => (
+                item.id === lead?.id ? { ...item, ...updatedLead } : item
+              ));
+              safeSetItem('crm_leads_cache', JSON.stringify(nextLeads));
+              window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextLeads }));
+            }
+          }
+        } catch (e) {}
+
         toast.success(`Lead assigned to ${newOwnerId}`);
-        onUpdate();
+        onUpdate(updatedLead);
     } catch (err: any) {
         toast.error(err.message);
     } finally {
@@ -376,15 +424,31 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
 
       // Update lead attachments list
       const currentAttachments = lead?.attachments || [];
+      const newAttachments = [...currentAttachments, { name: uploadedFile?.name || file.name, url: uploadedFile?.webViewLink || uploadedFile?.url || '' }];
       await request(`/api/leads/${lead?.id}`, {
         method: 'PATCH',
         body: JSON.stringify({
-          attachments: [...currentAttachments, { name: uploadedFile?.name || file.name, url: uploadedFile?.webViewLink || uploadedFile?.url || '' }]
+          attachments: newAttachments
         }),
       });
       
+      const updatedLead = { ...lead, attachments: newAttachments, id: lead?.id } as Lead;
+      try {
+        const cached = safeGetItem('crm_leads_cache');
+        if (cached) {
+          const cachedLeads = JSON.parse(cached);
+          if (Array.isArray(cachedLeads)) {
+            const nextLeads = cachedLeads.map((item: Lead) => (
+              item.id === lead?.id ? { ...item, ...updatedLead } : item
+            ));
+            safeSetItem('crm_leads_cache', JSON.stringify(nextLeads));
+            window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextLeads }));
+          }
+        }
+      } catch (e) {}
+
       toast.success('File uploaded and linked');
-      onUpdate();
+      onUpdate(updatedLead);
     } catch (err: any) {
       toast.error(err.message);
     } finally {

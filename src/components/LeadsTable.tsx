@@ -163,37 +163,47 @@ export default function LeadsTable() {
 
   const handleDeleteLead = async (id: string) => {
     if (confirm("Are you sure you want to delete this lead?")) {
+      const prevData = [...data];
       try {
         // Optimistic UI update to remove it instantly across all components
-        setData(prev => {
-          const newData = prev.filter(lead => lead.id !== id);
-          safeSetItem('crm_leads_cache', JSON.stringify(newData));
-          window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: newData }));
-          return newData;
-        });
+        const newData = data.filter(lead => lead.id !== id);
+        setData(newData);
+        safeSetItem('crm_leads_cache', JSON.stringify(newData));
+        window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: newData }));
 
         await request(`/api/leads/${id}`, {
           method: 'DELETE'
         });
         toast.success("Lead successfully deleted");
-        window.dispatchEvent(new CustomEvent('crm_leads_refresh'));
       } catch (err: any) {
         toast.error(err.message || "Failed to delete lead");
-        fetchData(true); // Refresh to revert if failed
+        setData(prevData);
+        safeSetItem('crm_leads_cache', JSON.stringify(prevData));
+        window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: prevData }));
       }
     }
   };
 
   const handlePromoteLead = async (id: string) => {
+    const prevData = [...data];
     try {
+      const nextData = data.map(lead => (
+        lead.id === id ? { ...lead, status: LeadStatus.LEAD, stage: LeadStatus.LEAD } : lead
+      ));
+      setData(nextData);
+      safeSetItem('crm_leads_cache', JSON.stringify(nextData));
+      window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextData }));
+
       await request(`/api/leads/${id}`, {
         method: 'PATCH',
         body: JSON.stringify({ status: LeadStatus.LEAD, remarks: 'Promoted from Cold stage to pipeline Lead' })
       });
       toast.success("Lead promoted successfully to Lead pipeline!");
-      fetchData();
     } catch (err: any) {
       toast.error(err.message || "Failed to promote lead");
+      setData(prevData);
+      safeSetItem('crm_leads_cache', JSON.stringify(prevData));
+      window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: prevData }));
     }
   };
   
@@ -431,15 +441,6 @@ export default function LeadsTable() {
 
   const fetchData = async (force = false) => {
     try {
-      const cached = safeGetItem('crm_leads_cache');
-      if (cached && !force) {
-        try { 
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setData(parsed);
-          }
-        } catch(e) {}
-      }
       setIsSyncing(true);
       const endpoint = force ? '/api/leads?force=true' : '/api/leads';
       const res = await request(endpoint, { silent: !force });
@@ -456,7 +457,7 @@ export default function LeadsTable() {
 
   const handleLeadFormSuccess = useCallback((updatedLead?: Lead) => {
     if (!updatedLead?.id) {
-      fetchData(false);
+      fetchData(true);
       return;
     }
 
@@ -472,6 +473,15 @@ export default function LeadsTable() {
 
   useEffect(() => {
     setStageTab('active');
+    const cached = safeGetItem('crm_leads_cache');
+    if (cached && data.length === 0) {
+      try { 
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setData(parsed);
+        }
+      } catch(e) {}
+    }
     if (data.length === 0) {
       fetchData(false);
     }
@@ -1671,7 +1681,14 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
          lead={selectedLead} 
          isOpen={!!selectedLead} 
          onClose={() => setSelectedLead(null)} 
-         onUpdate={fetchData}
+         onUpdate={(updatedLead) => {
+           if (updatedLead?.id) {
+             handleLeadFormSuccess(updatedLead);
+             setSelectedLead(updatedLead);
+           } else {
+             fetchData(true);
+           }
+         }}
          currentStageView={stage}
       />
 

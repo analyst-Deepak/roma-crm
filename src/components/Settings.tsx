@@ -66,15 +66,15 @@ export default function Settings() {
 
 Dear $(Sales Person) 👋,
 
-This is a reminder that the follow-up date for the below lead is scheduled for **Today**.
+This is a reminder that the follow-up date for the below lead is scheduled for **$(Reschedule Date)**.
 
 🆔 Lead ID: $(Id)
 🏢 Party Name: $(Party Name)
-📅 Reschedule Date: Today
+📅 Reschedule Date: $(Reschedule Date)
 📍 Current Stage: $(Stage)
 📝 Remark: $(Remark)
 
-⚡ Please contact the customer today and update the latest status in the CRM.
+⚡ Please contact the customer and update the latest status in the CRM.
 
 🙏 Best Regards,
 🏢 Piramal Petroleum Pvt. Ltd.`,

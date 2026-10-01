@@ -92,16 +92,15 @@ export default function KanbanBoard() {
     });
   }, [leads, selectedSalesPerson]);
 
-  const fetchLeads = async () => {
+  const fetchLeads = async (force = false) => {
     try {
-      const cached = safeGetItem('crm_leads_cache');
-      if (cached) {
-        try { setLeads(JSON.parse(cached)); } catch(e) {}
-      }
       setIsSyncing(true);
-      const data = await request('/api/leads', { silent: !!cached });
-      setLeads(data);
-      safeSetItem('crm_leads_cache', JSON.stringify(data));
+      const endpoint = force ? '/api/leads?force=true' : '/api/leads';
+      const data = await request(endpoint, { silent: !force });
+      if (data && Array.isArray(data)) {
+        setLeads(data);
+        safeSetItem('crm_leads_cache', JSON.stringify(data));
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -110,7 +109,11 @@ export default function KanbanBoard() {
   };
 
   useEffect(() => {
-    fetchLeads();
+    const cached = safeGetItem('crm_leads_cache');
+    if (cached) {
+      try { setLeads(JSON.parse(cached)); } catch(e) {}
+    }
+    fetchLeads(false);
   }, []);
 
   useEffect(() => {
@@ -119,13 +122,20 @@ export default function KanbanBoard() {
         setLeads(e.detail);
       }
     };
+    const handleRefresh = () => {
+      fetchLeads(true);
+    };
     window.addEventListener('crm_leads_updated', handleSync);
-    return () => window.removeEventListener('crm_leads_updated', handleSync);
+    window.addEventListener('crm_leads_refresh', handleRefresh);
+    return () => {
+      window.removeEventListener('crm_leads_updated', handleSync);
+      window.removeEventListener('crm_leads_refresh', handleRefresh);
+    };
   }, []);
 
   const applyLeadUpdate = useCallback((updatedLead?: Lead) => {
     if (!updatedLead?.id) {
-      fetchLeads();
+      fetchLeads(true);
       return;
     }
 
@@ -142,14 +152,12 @@ export default function KanbanBoard() {
   const moveLead = async (leadId: string, nextStage: LeadStatus) => {
     const prevSnapshot = [...leads];
     // Instant optimistic update (0ms UI latency)
-    setLeads(prev => {
-      const nextLeads = prev.map(lead => (
-        lead.id === leadId ? { ...lead, stage: nextStage, status: nextStage } : lead
-      ));
-      safeSetItem('crm_leads_cache', JSON.stringify(nextLeads));
-      window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextLeads }));
-      return nextLeads;
-    });
+    const nextLeads = leads.map(lead => (
+      lead.id === leadId ? { ...lead, stage: nextStage, status: nextStage } : lead
+    ));
+    setLeads(nextLeads);
+    safeSetItem('crm_leads_cache', JSON.stringify(nextLeads));
+    window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextLeads }));
 
     try {
       const updatedLead = await request(`/api/leads/${leadId}`, {
@@ -160,11 +168,11 @@ export default function KanbanBoard() {
       if (updatedLead && typeof updatedLead === 'object') {
         applyLeadUpdate(updatedLead);
       }
-      window.dispatchEvent(new CustomEvent('crm_leads_refresh'));
     } catch (err: any) {
       toast.error(err.message || 'Failed to update stage');
       setLeads(prevSnapshot);
       safeSetItem('crm_leads_cache', JSON.stringify(prevSnapshot));
+      window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: prevSnapshot }));
     }
   };
 
@@ -348,7 +356,14 @@ export default function KanbanBoard() {
          lead={selectedLead} 
          isOpen={!!selectedLead} 
          onClose={() => setSelectedLead(null)} 
-         onUpdate={fetchLeads}
+         onUpdate={(updatedLead) => {
+           if (updatedLead?.id) {
+             applyLeadUpdate(updatedLead);
+             setSelectedLead(updatedLead);
+           } else {
+             fetchLeads(true);
+           }
+         }}
       />
 
       <NewLeadDialog 

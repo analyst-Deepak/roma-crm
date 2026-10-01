@@ -371,16 +371,11 @@ export function Shell({ children }: LayoutProps) {
 
   const fetchLeads = async (silent = false) => {
     try {
-      const cached = safeGetItem('crm_leads_cache');
-      if (cached && !silent) {
-        try { setLeads(JSON.parse(cached)); } catch(e) {}
-      }
       const endpoint = silent ? '/api/leads' : '/api/leads?force=true';
       const data = await request(endpoint, { silent });
       if (data && Array.isArray(data)) {
         setLeads(data);
         safeSetItem('crm_leads_cache', JSON.stringify(data));
-        window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: data }));
       }
     } catch (err: any) {
       if (!silent) {
@@ -390,11 +385,16 @@ export function Shell({ children }: LayoutProps) {
   };
 
   useEffect(() => {
+    const cached = safeGetItem('crm_leads_cache');
+    if (cached) {
+      try { setLeads(JSON.parse(cached)); } catch(e) {}
+    }
     fetchLeads(false);
     
+    // Background refresh for notifications every 30 seconds
     const interval = setInterval(() => {
       fetchLeads(true);
-    }, 3000);
+    }, 30000);
     
     return () => clearInterval(interval);
   }, [request]);
@@ -403,8 +403,17 @@ export function Shell({ children }: LayoutProps) {
     const handleRefresh = () => {
       fetchLeads(true);
     };
+    const handleSync = (e: any) => {
+      if (e.detail && Array.isArray(e.detail)) {
+        setLeads(e.detail);
+      }
+    };
     window.addEventListener('crm_leads_refresh', handleRefresh);
-    return () => window.removeEventListener('crm_leads_refresh', handleRefresh);
+    window.addEventListener('crm_leads_updated', handleSync);
+    return () => {
+      window.removeEventListener('crm_leads_refresh', handleRefresh);
+      window.removeEventListener('crm_leads_updated', handleSync);
+    };
   }, [request]);
 
   const todayFollowups = useMemo(() => {

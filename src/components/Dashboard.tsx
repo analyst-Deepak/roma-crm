@@ -153,12 +153,6 @@ export default function Dashboard() {
   useEffect(() => {
     async function fetchData(force = false) {
       try {
-        if (!force) {
-          const cached = safeGetItem('crm_leads_cache');
-          if (cached) {
-            try { setLeads(JSON.parse(cached)); } catch(e) {}
-          }
-        }
         setIsSyncing(true);
         const url = force ? '/api/leads?force=true' : '/api/leads';
         const data = await request(url, { silent: !force });
@@ -183,6 +177,10 @@ export default function Dashboard() {
           setAvatars(map);
         }
       } catch (err) {}
+    }
+    const cached = safeGetItem('crm_leads_cache');
+    if (cached) {
+      try { setLeads(JSON.parse(cached)); } catch(e) {}
     }
     fetchData();
     loadAvatars();

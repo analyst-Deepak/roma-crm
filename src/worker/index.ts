@@ -721,22 +721,25 @@ app.patch('/api/leads/:id', authMiddleware, async (c) => {
         rSales
       ).run();
 
-      // Trigger Maytapi WhatsApp notification in background
+      // Trigger Maytapi WhatsApp notification in background only if rescheduled for tomorrow (1 day before)
       try {
-        const leadMobile = updateData.mobile || updateData['Mobile No. '] || existing.mobile_no || '';
-        const contactPerson = updateData.contact_person || updateData['Person Name'] || existing.person_name || '';
-        const partyName = updateData.company_name || updateData['Party Name'] || existing.party_name || '';
-        
-        c.executionCtx.waitUntil(triggerRescheduleWhatsappNotification(c.env, {
-          lead_id: id,
-          party_name: partyName,
-          contact_person: contactPerson,
-          mobile: leadMobile,
-          stage: rStage,
-          reschedule_date: rDate,
-          remarks: rRemark,
-          sales_person: rSales,
-        }));
+        const tomorrowFormatted = addDaysToDMY(1, now);
+        if (rDate && rDate === tomorrowFormatted) {
+          const leadMobile = updateData.mobile || updateData['Mobile No. '] || existing.mobile_no || '';
+          const contactPerson = updateData.contact_person || updateData['Person Name'] || existing.person_name || '';
+          const partyName = updateData.company_name || updateData['Party Name'] || existing.party_name || '';
+          
+          c.executionCtx.waitUntil(triggerRescheduleWhatsappNotification(c.env, {
+            lead_id: id,
+            party_name: partyName,
+            contact_person: contactPerson,
+            mobile: leadMobile,
+            stage: rStage,
+            reschedule_date: rDate,
+            remarks: rRemark,
+            sales_person: rSales,
+          }));
+        }
       } catch (waErr: any) {
         console.error('Failed to dispatch WhatsApp notification job:', waErr.message);
       }
@@ -1764,15 +1767,15 @@ async function triggerRescheduleWhatsappNotification(env: Env, params: {
 
 Dear $(Sales Person) 👋,
 
-This is a reminder that the follow-up date for the below lead is scheduled for **Today**.
+This is a reminder that the follow-up date for the below lead is scheduled for **$(Reschedule Date)**.
 
 🆔 Lead ID: $(Id)
 🏢 Party Name: $(Party Name)
-📅 Reschedule Date: Today
+📅 Reschedule Date: $(Reschedule Date)
 📍 Current Stage: $(Stage)
 📝 Remark: $(Remark)
 
-⚡ Please contact the customer today and update the latest status in the CRM.
+⚡ Please contact the customer and update the latest status in the CRM.
 
 🙏 Best Regards,
 🏢 Piramal Petroleum Pvt. Ltd.`;
@@ -1895,15 +1898,15 @@ Lead **$(Id)** - **$(Party Name)** requires your attention in the CRM.
 
 Dear $(Sales Person) 👋,
 
-This is a reminder that the follow-up date for the below lead is scheduled for **Today**.
+This is a reminder that the follow-up date for the below lead is scheduled for **$(Reschedule Date)**.
 
 🆔 Lead ID: $(Id)
 🏢 Party Name: $(Party Name)
-📅 Reschedule Date: Today
+📅 Reschedule Date: $(Reschedule Date)
 📍 Current Stage: $(Stage)
 📝 Remark: $(Remark)
 
-⚡ Please contact the customer today and update the latest status in the CRM.
+⚡ Please contact the customer and update the latest status in the CRM.
 
 🙏 Best Regards,
 🏢 Piramal Petroleum Pvt. Ltd.`,
@@ -1988,7 +1991,9 @@ _Timestamp: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}_
 // Automated Daily Scheduled WhatsApp Reminder Dispatcher
 async function dispatchDailyScheduledWhatsappReminders(env: Bindings) {
   try {
-    const todayFormatted = formatDMY(new Date());
+    const now = new Date();
+    const todayFormatted = formatDMY(now);
+    const tomorrowFormatted = addDaysToDMY(1, now); // Date for tomorrow (1 day before the target reschedule date)
 
     const settingRow: any = await env.DB.prepare(`
       SELECT value FROM System_Settings WHERE key = 'maytapi_config'
@@ -2005,13 +2010,13 @@ async function dispatchDailyScheduledWhatsappReminders(env: Bindings) {
     let rescheduleCount = 0;
     let meetingCount = 0;
 
-    // 1. Reschedule Follow-up Reminders (reschedule_date = Today OR followup_date = Today)
+    // 1. Reschedule Follow-up Reminders (Send 1 day before reschedule_date, i.e., target reschedule_date = Tomorrow)
     const { results: rescheduleLeads } = await env.DB.prepare(`
       SELECT * FROM NEW_FMS 
       WHERE (reschedule_date = ? OR followup_date = ?)
         AND (is_deleted = 0 OR is_deleted IS NULL)
         AND stage NOT IN ('CLOSED', 'ORDER')
-    `).bind(todayFormatted, todayFormatted).all();
+    `).bind(tomorrowFormatted, tomorrowFormatted).all();
 
     if (Array.isArray(rescheduleLeads)) {
       for (const lead of rescheduleLeads as any[]) {
@@ -2023,15 +2028,17 @@ async function dispatchDailyScheduledWhatsappReminders(env: Bindings) {
         `).bind(lead.id, `${todayFormatted}%`).first();
 
         if (!alreadySent) {
+          const targetRescheduleDate = lead.reschedule_date || lead.followup_date || tomorrowFormatted;
           await triggerRescheduleWhatsappNotification(env, {
             lead_id: lead.id,
             party_name: lead.party_name || lead.company_name || '',
             contact_person: lead.person_name || lead.contact_person || '',
             mobile: lead.mobile_no || lead.mobile || '',
             stage: lead.stage || 'FOLLOW_UP',
-            reschedule_date: 'Today',
-            remarks: lead.last_remarks || lead.bullet_point_remarks || 'Follow-up planned for today',
+            reschedule_date: targetRescheduleDate,
+            remarks: lead.last_remarks || lead.bullet_point_remarks || 'Rescheduled follow-up scheduled for tomorrow',
             sales_person: lead.sales_person_name || '',
+            schedule: '1 Day Before Reminder',
           });
           rescheduleCount++;
         }

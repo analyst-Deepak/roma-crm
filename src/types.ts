@@ -14,6 +14,7 @@ export interface User {
   name: string;
   role: UserRole;
   employee_id: string;
+  mobile?: string;
   reporting_manager_id?: string;
   senior_sales_id?: string;
   profile_url?: string;
@@ -57,7 +58,7 @@ export interface Lead {
   status: LeadStatus;
   followup_date?: string;
   next_action?: string;
-  attachments?: string[]; // Drive IDs or URLs
+  attachments?: any[]; // Drive IDs, URLs, or attachment objects
   created_at: string;
   updated_at: string;
   custom_status?: string;
@@ -72,6 +73,8 @@ export interface Lead {
   'District'?: string;
   'State'?: string;
   'Sales Person Name'?: string;
+  sales_person_name?: string;
+  sales_person?: string;
   'Source'?: string;
   'Follow Up date'?: string;
   'Entry By Id'?: string;
@@ -115,6 +118,16 @@ export interface Lead {
   tech_status?: string;
   tech_products?: TechProduct[];
   tech_kit_url?: string;
+  tech_kit_attachment_url?: string;
+  tech_product?: string;
+  tech_density?: string;
+  tech_gcv?: string;
+  tech_flash_point?: string;
+  tech_moisture?: string;
+  tech_carbon_content?: string;
+  tech_sulphur?: string;
+  tech_remarks?: string;
+  tech_sediment?: string;
 
   // Sample Stage Data
   sample_planned_date?: string;
@@ -184,3 +197,54 @@ export interface LeadHistory {
   timestamp: string;
   remarks: string;
 }
+
+export interface RescheduleItem {
+  id: string;
+  timestamp: string;
+  lead_id: string;
+  party_name?: string;
+  reschedule_date: string;
+  remark: string;
+  stage: string;
+  sales_person?: string;
+  created_at?: string;
+}
+
+export interface WhatsappRecipient {
+  id: string;
+  name: string;
+  phone: string;
+  is_enabled: boolean;
+}
+
+export interface WhatsappConfig {
+  is_enabled: boolean;
+  product_id: string;
+  phone_id: string;
+  api_token: string;
+  send_to_lead: boolean;
+  send_to_sales_person: boolean;
+  extra_recipients: WhatsappRecipient[];
+  reschedule_template: string;
+  meeting_template?: string;
+  custom_template?: string;
+}
+
+export interface WhatsAppLogItem {
+  id: string;
+  mobile: string;
+  timestamp: string;
+  lead_id: string;
+  party_name: string;
+  reschedule_date: string;
+  remark: string;
+  stage: string;
+  sales_person: string;
+  approved_link?: string;
+  send_file?: string;
+  schedule?: string;
+  status: string;
+  response_payload?: string;
+  created_at?: string;
+}
+

@@ -220,7 +220,7 @@ export default function IndiaMap({ leads }: { leads: any[] }) {
                         <span className="flex items-center gap-1.5"><User size={12} className="text-slate-400" /> {lead['Person Name'] || lead.contact_person || '-'}</span>
                         <span className="flex items-center gap-1.5"><Phone size={12} className="text-slate-400" /> {lead['Mobile No. '] || lead.mobile || '-'}</span>
                       </div>
-                      <p className="text-[10px] text-slate-400 font-medium">Assigned to: <span className="text-green-600 font-bold">{lead['Sales Person Name'] || lead.owner_id || 'Unassigned'}</span></p>
+                      <p className="text-[10px] text-slate-400 font-medium">Assigned to: <span className="text-green-600 font-bold">{lead.sales_person_name || lead['Sales Person Name'] || lead.sales_person || lead.owner_id || 'Unassigned'}</span></p>
                     </div>
                     {lead.expected_value && (
                       <div className="text-right">

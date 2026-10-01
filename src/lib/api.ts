@@ -7,7 +7,7 @@ export function useApi() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const request = useCallback(async (endpoint: string, options: RequestInit & { silent?: boolean } = {}) => {
+  const request = useCallback(async <T = any>(endpoint: string, options: RequestInit & { silent?: boolean } = {}): Promise<T> => {
     const silent = options.silent ?? false;
     if (!silent) setLoading(true);
     setError(null);
@@ -39,11 +39,11 @@ export function useApi() {
         
         const contentType = response.headers.get('content-type');
         if (contentType && contentType.includes('application/json')) {
-          const data = await response.json();
+          const data: any = await response.json();
           
           // Gracefully handle missing Followups or History sheets without throwing an error toast
           if (data.error && data.error.toLowerCase().includes('not found') && (endpoint.includes('followups') || endpoint.includes('history'))) {
-            return [];
+            return [] as any;
           }
           
           throw new Error(data.error || 'Request failed');

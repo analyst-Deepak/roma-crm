@@ -26,9 +26,11 @@ import {
   ArrowRight,
   XCircle,
   MapPin,
-  RefreshCw
+  RefreshCw,
+  CalendarClock
 } from 'lucide-react';
 import { useApi } from '../lib/api';
+import { safeGetItem, safeSetItem } from '../lib/storage';
 import { Lead, LeadStatus, Priority } from '../types';
 import {
   Table,
@@ -51,7 +53,7 @@ import { Input } from './ui/input';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
 import { toast } from 'sonner';
-import { formatDateToDMY, customDateSortFn, customIdSortFn } from '../lib/utils';
+import { formatDateToDMY, customDateSortFn, customIdSortFn, getLeadCurrentStage, normalizeSalesPersonName } from '../lib/utils';
 import { useAuth } from '../hooks/useAuth';
 import { 
   Select, 
@@ -134,16 +136,25 @@ export default function LeadsTable() {
   useEffect(() => {
     if (rescheduleLogLead) {
       setIsLoadingLogs(true);
-      request(`/api/history/${rescheduleLogLead.id}`)
-        .then(hData => {
-          const logs = (hData || []).filter((h: any) => 
-            h.remarks?.toLowerCase().includes('reschedule') || 
-            h.next_stage?.toLowerCase().includes('reschedule') ||
-            h.prev_stage?.toLowerCase().includes('reschedule')
-          );
-          setRescheduleLogs(logs.length > 0 ? logs : hData || []);
+      request(`/api/leads/${rescheduleLogLead.id}/reschedules`)
+        .then((rData: any) => {
+          const resList = Array.isArray(rData) ? rData : [];
+          if (resList.length > 0) {
+            setRescheduleLogs(resList);
+          } else if (rescheduleLogLead.reschedule_date) {
+            // Fallback to lead's current reschedule data
+            setRescheduleLogs([{
+              timestamp: formatDateToDMY(rescheduleLogLead.updated_at || new Date()),
+              reschedule_date: rescheduleLogLead.reschedule_date,
+              stage: rescheduleLogLead.status || 'MEETING',
+              remark: rescheduleLogLead.notes || rescheduleLogLead.bullet_point_remarks || 'Rescheduled',
+              sales_person: rescheduleLogLead.sales_person_name || rescheduleLogLead.sales_person || rescheduleLogLead.owner_id
+            }]);
+          } else {
+            setRescheduleLogs([]);
+          }
         })
-        .catch(() => toast.error("Failed to load logs"))
+        .catch(() => setRescheduleLogs([]))
         .finally(() => setIsLoadingLogs(false));
     } else {
       setRescheduleLogs([]);
@@ -153,10 +164,11 @@ export default function LeadsTable() {
   const handleDeleteLead = async (id: string) => {
     if (confirm("Are you sure you want to delete this lead?")) {
       try {
-        // Optimistic UI update to remove it instantly
+        // Optimistic UI update to remove it instantly across all components
         setData(prev => {
           const newData = prev.filter(lead => lead.id !== id);
-          localStorage.setItem('crm_leads_cache', JSON.stringify(newData));
+          safeSetItem('crm_leads_cache', JSON.stringify(newData));
+          window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: newData }));
           return newData;
         });
 
@@ -164,10 +176,10 @@ export default function LeadsTable() {
           method: 'DELETE'
         });
         toast.success("Lead successfully deleted");
-        fetchData(true);
+        window.dispatchEvent(new CustomEvent('crm_leads_refresh'));
       } catch (err: any) {
         toast.error(err.message || "Failed to delete lead");
-        fetchData(); // Refresh to revert if failed
+        fetchData(true); // Refresh to revert if failed
       }
     }
   };
@@ -196,6 +208,8 @@ export default function LeadsTable() {
   const [selectedColdLeadForForm, setSelectedColdLeadForForm] = useState<Lead | null>(null);
   const [promoteTargetStage, setPromoteTargetStage] = useState<LeadStatus | undefined>(undefined);
   const [isNewLeadDialogOpen, setIsNewLeadDialogOpen] = useState(false);
+  const isAllStagesView = !stage || stage.toLowerCase() === 'all';
+  const [selectedStageFilter, setSelectedStageFilter] = useState<string>('ALL');
   const { salesPerson: selectedSalesPerson, setSalesPerson: setSelectedSalesPerson } = useGlobalFilter();
   const [selectedSource, setSelectedSource] = useState<string>('ALL');
   const [selectedProduct, setSelectedProduct] = useState<string>('ALL');
@@ -207,15 +221,37 @@ export default function LeadsTable() {
   const historyConfig = STAGE_HISTORY_CONFIG[currentStageKey];
   const hasHistoryTab = !!historyConfig;
 
-  const salesPersonsList = useMemo(() => {
-    const list = new Set<string>();
+  const stageCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      ALL: data.length,
+      cold: 0,
+      lead: 0,
+      meeting: 0,
+      sample: 0,
+      tech: 0,
+      negotiation: 0,
+      order: 0,
+      closed: 0,
+    };
     data.forEach(lead => {
-      const spName = lead['Sales Person Name'] || lead.owner_id || 'Unassigned';
-      if (spName) {
-        list.add(spName.trim());
+      const st = getLeadCurrentStage(lead);
+      if (counts[st.key] !== undefined) {
+        counts[st.key]++;
       }
     });
-    return Array.from(list).sort();
+    return counts;
+  }, [data]);
+
+  const salesPersonsList = useMemo(() => {
+    const map = new Map<string, string>();
+    data.forEach(lead => {
+      const rawName = lead.sales_person_name || lead['Sales Person Name'] || lead.sales_person || lead.owner_id || 'Unassigned';
+      if (rawName) {
+        const name = normalizeSalesPersonName(rawName);
+        map.set(name.toLowerCase(), name);
+      }
+    });
+    return Array.from(map.values()).sort();
   }, [data]);
 
   const sourcesList = useMemo(() => {
@@ -242,18 +278,19 @@ export default function LeadsTable() {
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
+    if (isAllStagesView && selectedStageFilter !== 'ALL') count++;
     if (selectedSalesPerson !== 'ALL') count++;
     if (selectedSource !== 'ALL') count++;
     if (selectedProduct !== 'ALL') count++;
     if (fromDate) count++;
     if (toDate) count++;
     return count;
-  }, [selectedSalesPerson, selectedSource, selectedProduct, fromDate, toDate]);
+  }, [isAllStagesView, selectedStageFilter, selectedSalesPerson, selectedSource, selectedProduct, fromDate, toDate]);
 
   const filteredData = useMemo(() => {
     return data.filter(lead => {
       if (selectedSalesPerson && selectedSalesPerson !== 'ALL') {
-        const spName = (lead['Sales Person Name'] || lead.owner_id || 'Unassigned').toLowerCase().trim();
+        const spName = (lead.sales_person_name || lead['Sales Person Name'] || lead.sales_person || lead.owner_id || 'Unassigned').toLowerCase().trim();
         if (spName !== selectedSalesPerson.toLowerCase().trim()) {
           return false;
         }
@@ -274,24 +311,31 @@ export default function LeadsTable() {
       }
 
       if (fromDate) {
-        const leadDate = new Date(lead.created_at);
+        const leadDate = new Date(lead.created_at || lead.Timestamp || '');
         const filterFrom = new Date(fromDate);
         filterFrom.setHours(0, 0, 0, 0);
-        if (leadDate < filterFrom) {
+        if (isNaN(leadDate.getTime()) || leadDate < filterFrom) {
           return false;
         }
       }
 
       if (toDate) {
-        const leadDate = new Date(lead.created_at);
+        const leadDate = new Date(lead.created_at || lead.Timestamp || '');
         const filterTo = new Date(toDate);
         filterTo.setHours(23, 59, 59, 999);
-        if (leadDate > filterTo) {
+        if (isNaN(leadDate.getTime()) || leadDate > filterTo) {
           return false;
         }
       }
 
-      if (stage) {
+      if (isAllStagesView) {
+        if (selectedStageFilter && selectedStageFilter !== 'ALL') {
+          const st = getLeadCurrentStage(lead);
+          if (st.key.toLowerCase() !== selectedStageFilter.toLowerCase()) {
+            return false;
+          }
+        }
+      } else if (stage) {
         const stageKey = stage.toLowerCase();
         
         // Ensure CLOSED leads ONLY show in the 'closed' stage tab
@@ -299,10 +343,9 @@ export default function LeadsTable() {
           return false;
         }
 
-        if (stageKey === 'lead') {
-          const hasPlanned = !!(lead.lead_planned_date);
-          const hasActual = !!(lead.lead_actual_date);
-          if (!hasPlanned || hasActual) return false;
+        if (stageKey === 'lead' || stageKey === 'cold') {
+          const st = getLeadCurrentStage(lead);
+          if (st.key !== 'lead') return false;
         } else if (stageKey === 'meeting') {
           const hasPlanned = !!(lead.meeting_planned_date);
           const hasActual = !!(lead.meeting_actual_date);
@@ -324,21 +367,14 @@ export default function LeadsTable() {
           const hasActual = !!(lead.sample_actual_date);
           if (!hasPlanned || hasActual) return false;
         } else if (stageKey === 'closed') {
-          // If BS Col (closed_at) is NOT null, show it
           if (!lead.closed_at) return false;
-        } else {
-          // cold stage
-          const stageMap: Record<string, string> = {
-            'cold': 'COLD'
-          };
-          const targetStatus = stageMap[stageKey];
-          if (targetStatus && (lead.status?.toUpperCase() || 'COLD') !== targetStatus) return false;
         }
       }
 
       return true;
     });
-  }, [data, selectedSalesPerson, selectedSource, selectedProduct, fromDate, toDate, stage]);
+  }, [data, selectedSalesPerson, selectedSource, selectedProduct, fromDate, toDate, stage, isAllStagesView, selectedStageFilter]);
+
 
   const stageHistoryData = useMemo(() => {
     if (!historyConfig) return [];
@@ -351,7 +387,7 @@ export default function LeadsTable() {
       }
 
       if (selectedSalesPerson && selectedSalesPerson !== 'ALL') {
-        const spName = (lead['Sales Person Name'] || lead.owner_id || 'Unassigned').toLowerCase().trim();
+        const spName = (lead.sales_person_name || lead['Sales Person Name'] || lead.sales_person || lead.owner_id || 'Unassigned').toLowerCase().trim();
         if (spName !== selectedSalesPerson.toLowerCase().trim()) {
           return false;
         }
@@ -393,18 +429,23 @@ export default function LeadsTable() {
     });
   }, [data, selectedSalesPerson, selectedSource, selectedProduct, fromDate, toDate, historyConfig, currentStageKey]);
 
-  const fetchData = async (silent = false) => {
+  const fetchData = async (force = false) => {
     try {
-      const cached = localStorage.getItem('crm_leads_cache');
-      if (cached && !silent) {
-        try { setData(JSON.parse(cached)); } catch(e) {}
+      const cached = safeGetItem('crm_leads_cache');
+      if (cached && !force) {
+        try { 
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setData(parsed);
+          }
+        } catch(e) {}
       }
       setIsSyncing(true);
-      const endpoint = silent ? '/api/leads' : '/api/leads?force=true';
-      const res = await request(endpoint, { silent });
+      const endpoint = force ? '/api/leads?force=true' : '/api/leads';
+      const res = await request(endpoint, { silent: !force });
       if (res && Array.isArray(res)) {
         setData(res);
-        localStorage.setItem('crm_leads_cache', JSON.stringify(res));
+        safeSetItem('crm_leads_cache', JSON.stringify(res));
       }
     } catch (err) {
       console.error('Failed to load leads', err);
@@ -415,7 +456,7 @@ export default function LeadsTable() {
 
   const handleLeadFormSuccess = useCallback((updatedLead?: Lead) => {
     if (!updatedLead?.id) {
-      fetchData(true);
+      fetchData(false);
       return;
     }
 
@@ -423,7 +464,7 @@ export default function LeadsTable() {
       const nextData = prev.map(lead => (
         lead.id === updatedLead.id ? { ...lead, ...updatedLead } : lead
       ));
-      localStorage.setItem('crm_leads_cache', JSON.stringify(nextData));
+      safeSetItem('crm_leads_cache', JSON.stringify(nextData));
       window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextData }));
       return nextData;
     });
@@ -431,7 +472,9 @@ export default function LeadsTable() {
 
   useEffect(() => {
     setStageTab('active');
-    fetchData();
+    if (data.length === 0) {
+      fetchData(false);
+    }
   }, [stage]);
 
   useEffect(() => {
@@ -440,13 +483,19 @@ export default function LeadsTable() {
         setData(e.detail);
       }
     };
+    const handleRefresh = () => {
+      fetchData(true);
+    };
     window.addEventListener('crm_leads_updated', handleSync);
-    return () => window.removeEventListener('crm_leads_updated', handleSync);
+    window.addEventListener('crm_leads_refresh', handleRefresh);
+    return () => {
+      window.removeEventListener('crm_leads_updated', handleSync);
+      window.removeEventListener('crm_leads_refresh', handleRefresh);
+    };
   }, []);
 
   const columns = useMemo<ColumnDef<Lead>[]>(() => {
     const STAGES_ORDER = [
-      LeadStatus.COLD,
       LeadStatus.LEAD,
       LeadStatus.MEETING,
       LeadStatus.SAMPLE,
@@ -459,18 +508,12 @@ export default function LeadsTable() {
     const renderActions = (row: any) => {
       const canDelete = user?.role === 'ADMIN' || user?.role === 'CRM';
       
-      // Determine the current stage context. Prioritize the active tab/view (stage from URL).
-      let currentStageStr = (row.original.status as string) || 'COLD';
-      if (stage) {
-        currentStageStr = stage.toUpperCase().replace('-', '_');
-        if (currentStageStr === 'TECHNICAL_DISCUSSION' || currentStageStr === 'TECH') {
-          currentStageStr = 'TECHNICAL_DISCUSSION';
-        }
-      } else if (!row.original.status) {
-         currentStageStr = 'COLD';
-      }
+      const stObj = getLeadCurrentStage(row.original);
+      let currentStageStr = stObj.key.toUpperCase().replace('-', '_');
+      if (currentStageStr === 'TECH') currentStageStr = 'TECHNICAL_DISCUSSION';
+      if (currentStageStr === 'COLD') currentStageStr = 'LEAD';
 
-      const currentStage = currentStageStr as LeadStatus;
+      const currentStage = (currentStageStr as LeadStatus) || LeadStatus.LEAD;
       const currentIndex = STAGES_ORDER.indexOf(currentStage);
       const availableStages = currentIndex >= 0 ? STAGES_ORDER.slice(currentIndex + 1) : [];
 
@@ -493,6 +536,7 @@ export default function LeadsTable() {
               title="Update or Promote Stage"
               onClick={(e) => {
                 e.stopPropagation();
+                setPromoteTargetStage(currentStage);
                 setSelectedColdLeadForForm(row.original);
               }}
             >
@@ -528,6 +572,180 @@ export default function LeadsTable() {
         </div>
       );
     };
+
+    const renderMilestoneDate = (planned?: string, actual?: string) => {
+      if (actual) {
+        return (
+          <div className="flex flex-col">
+            <span className="text-[11px] font-bold text-emerald-600 whitespace-nowrap">{formatDateToDMY(actual)}</span>
+            <span className="text-[9px] font-bold text-emerald-600/80 uppercase tracking-tight">Done</span>
+          </div>
+        );
+      }
+      if (planned) {
+        return (
+          <div className="flex flex-col">
+            <span className="text-[11px] font-semibold text-indigo-600 whitespace-nowrap">{formatDateToDMY(planned)}</span>
+            <span className="text-[9px] font-medium text-indigo-400 uppercase tracking-tight">Plan</span>
+          </div>
+        );
+      }
+      return <span className="text-slate-300 font-bold text-xs">-</span>;
+    };
+
+    if (isAllStagesView) {
+      return [
+        {
+          accessorKey: 'id',
+          meta: { className: 'hidden sm:table-cell' },
+          sortingFn: customIdSortFn,
+          header: ({ column }) => (
+            <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')} className="-ml-4 hover:bg-slate-50 group font-heading font-semibold">
+              Lead ID <ArrowUpDown className="ml-2 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+            </Button>
+          ),
+          cell: ({ row }) => <div className="text-[10px] font-bold text-slate-600 font-mono tracking-tight">{row.getValue('id')}</div>,
+        },
+        {
+          accessorKey: 'company_name',
+          header: ({ column }) => (
+            <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')} className="-ml-4 hover:bg-slate-50 group font-heading font-semibold">
+              Party / Organization <ArrowUpDown className="ml-2 h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+            </Button>
+          ),
+          cell: ({ row }) => (
+            <div className="flex flex-col">
+              <span className="font-heading font-semibold text-slate-900 leading-snug">{row.original['Party Name'] || row.getValue('company_name')}</span>
+              <span className="text-[11px] text-slate-500 font-sans">{row.original['Person Name'] || row.original.contact_person || ''}</span>
+            </div>
+          ),
+        },
+        {
+          id: 'current_stage',
+          header: 'Current Stage',
+          cell: ({ row }) => {
+            const st = getLeadCurrentStage(row.original);
+            return (
+              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-heading font-bold uppercase tracking-wider border shadow-xs ${st.bg} ${st.color} ${st.border}`}>
+                {st.label}
+              </span>
+            );
+          }
+        },
+        {
+          accessorKey: 'mobile',
+          meta: { className: 'hidden md:table-cell' },
+          header: 'Mobile',
+          cell: ({ row }) => {
+            const mobileNumber = row.original['Mobile No. '] || row.original.mobile;
+            return (
+              <div className="flex items-center gap-1.5">
+                {mobileNumber && (
+                  <a 
+                    href={`tel:${String(mobileNumber).replace(/\D/g, '')}`} 
+                    className="p-1 bg-emerald-50 text-emerald-600 rounded hover:bg-emerald-100 transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                    title="Click to call"
+                  >
+                    <Phone size={12} />
+                  </a>
+                )}
+                <span className="text-slate-700 font-sans text-xs font-medium">{mobileNumber || '-'}</span>
+              </div>
+            );
+          }
+        },
+        {
+          accessorKey: 'sales_person',
+          meta: { className: 'hidden lg:table-cell' },
+          header: 'Sales Person',
+          cell: ({ row }) => <div className="text-xs font-medium text-slate-700">{row.original.sales_person_name || row.original['Sales Person Name'] || row.original.sales_person || row.original.owner_id || '-'}</div>
+        },
+        {
+          accessorKey: 'created_at',
+          meta: { className: 'hidden md:table-cell' },
+          header: 'Entry Date',
+          sortingFn: customDateSortFn,
+          cell: ({ row }) => <div className="text-[11px] font-bold text-slate-600 whitespace-nowrap">{formatDateToDMY(row.original.created_at || row.original.Timestamp) || '-'}</div>
+        },
+        {
+          accessorKey: 'followup_date',
+          meta: { className: 'hidden md:table-cell' },
+          header: 'Follow Up',
+          sortingFn: customDateSortFn,
+          cell: ({ row }) => <div className="text-[11px] font-bold text-indigo-700 whitespace-nowrap">{formatDateToDMY(row.original['Follow Up date'] || row.original.followup_date) || '-'}</div>
+        },
+        {
+          id: 'lead_date',
+          meta: { className: 'hidden xl:table-cell' },
+          header: 'Lead Date',
+          cell: ({ row }) => renderMilestoneDate(row.original.lead_planned_date, row.original.lead_actual_date)
+        },
+        {
+          id: 'meeting_date',
+          meta: { className: 'hidden xl:table-cell' },
+          header: 'Meeting Date',
+          cell: ({ row }) => renderMilestoneDate(row.original.meeting_planned_date, row.original.meeting_actual_date)
+        },
+        {
+          id: 'sample_date',
+          meta: { className: 'hidden 2xl:table-cell' },
+          header: 'Sample Date',
+          cell: ({ row }) => renderMilestoneDate(row.original.sample_planned_date, row.original.sample_actual_date)
+        },
+        {
+          id: 'tech_date',
+          meta: { className: 'hidden 2xl:table-cell' },
+          header: 'Tech Date',
+          cell: ({ row }) => renderMilestoneDate(row.original.tech_planned_date, row.original.tech_actual_date)
+        },
+        {
+          id: 'negotiation_date',
+          meta: { className: 'hidden 2xl:table-cell' },
+          header: 'Negotiation Date',
+          cell: ({ row }) => renderMilestoneDate(row.original.negotiation_planned_date, row.original.negotiation_actual_date)
+        },
+        {
+          id: 'order_date',
+          meta: { className: 'hidden 2xl:table-cell' },
+          header: 'Order Date',
+          cell: ({ row }) => renderMilestoneDate(row.original.order_planned_date, row.original.order_actual_date)
+        },
+        {
+          id: 'reschedules',
+          meta: { className: 'hidden lg:table-cell' },
+          header: 'Reschedules',
+          cell: ({ row }) => {
+            const count = row.original['Reschedule Count'] || row.original.reschedule_count || row.original['Reschedule'] || row.original['No of Reschedules'] || 0;
+            const rescheduleDate = row.original.reschedule_date || row.original['Reschedule Date'];
+            
+            if ((!count || count === '0' || count === 0) && !rescheduleDate) return <div className="text-slate-300 font-bold text-xs">-</div>;
+            
+            return (
+              <div 
+                className="flex flex-col items-start gap-1 cursor-pointer p-2 -m-2 hover:bg-rose-50 rounded-xl transition-colors group"
+                onClick={(e) => { e.stopPropagation(); setRescheduleLogLead(row.original); }}
+                title="View reschedule logs"
+              >
+                {count && count !== '0' && count !== 0 ? (
+                  <Badge className="bg-rose-100 text-rose-700 group-hover:bg-rose-600 group-hover:text-white border-none font-extrabold text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm transition-colors">
+                    {count} Times
+                  </Badge>
+                ) : null}
+                {rescheduleDate ? (
+                  <span className="text-xs font-bold text-rose-600 tracking-tight whitespace-nowrap">{formatDateToDMY(rescheduleDate)}</span>
+                ) : null}
+              </div>
+            );
+          }
+        },
+        {
+          id: 'actions',
+          header: 'Actions',
+          cell: ({ row }: any) => renderActions(row)
+        }
+      ];
+    }
 
     const defaultCols: ColumnDef<Lead>[] = [
       {
@@ -956,9 +1174,11 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3">
           <h2 className="text-xl font-heading font-semibold text-slate-900 tracking-tight">
-            {stage 
-              ? (stage.toLowerCase() === 'closed' ? 'Lost Lead List' : `${stage.charAt(0).toUpperCase() + stage.slice(1).replace('-', ' ')} List`) 
-              : 'Lead Management'}
+            {isAllStagesView
+              ? 'All Leads & Stage Tracking'
+              : stage 
+                ? (stage.toLowerCase() === 'closed' ? 'Lost Lead List' : `${stage.charAt(0).toUpperCase() + stage.slice(1).replace('-', ' ')} List`) 
+                : 'Lead Management'}
           </h2>
           {isSyncing && (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-sans font-bold uppercase tracking-wider animate-pulse">
@@ -968,9 +1188,49 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
           )}
         </div>
         <p className="text-xs text-slate-600 font-sans font-medium tracking-tight">
-          Manage and track leads in the {stage?.toLowerCase() === 'closed' ? 'lost' : (stage || 'total')} pipeline.
+          {isAllStagesView
+            ? `Master view tracking all leads across all pipeline stages with real-time stage status and milestone dates.`
+            : `Manage and track leads in the ${stage?.toLowerCase() === 'closed' ? 'lost' : (stage || 'total')} pipeline.`}
         </p>
       </div>
+
+      {isAllStagesView && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+          {[
+            { id: 'ALL', label: 'All Leads', count: stageCounts.ALL },
+            { id: 'lead', label: 'Lead', count: stageCounts.lead },
+            { id: 'meeting', label: 'Meeting', count: stageCounts.meeting },
+            { id: 'sample', label: 'Sample', count: stageCounts.sample },
+            { id: 'tech', label: 'Tech Talk', count: stageCounts.tech },
+            { id: 'negotiation', label: 'Negotiation', count: stageCounts.negotiation },
+            { id: 'order', label: 'Order', count: stageCounts.order },
+            { id: 'closed', label: 'Lost Lead', count: stageCounts.closed },
+          ].map((st) => {
+            const isSelected = selectedStageFilter.toLowerCase() === st.id.toLowerCase();
+            return (
+              <button
+                key={st.id}
+                onClick={() => {
+                  setSelectedStageFilter(st.id);
+                  table.setPageIndex(0);
+                }}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer shadow-xs ${
+                  isSelected
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20 ring-2 ring-indigo-600/30'
+                    : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'
+                }`}
+              >
+                <span>{st.label}</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                  isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}>
+                  {st.count || 0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {hasHistoryTab && (
         <Tabs
@@ -997,6 +1257,7 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
           </TabsList>
         </Tabs>
       )}
+
 
 
 
@@ -1274,11 +1535,15 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
                     {contact && <div className="text-xs text-slate-500 font-medium mt-0.5 truncate">{contact}</div>}
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
-                    {!stage && status && (
+                    {isAllStagesView ? (
+                      <span className={`text-[10px] font-heading font-bold uppercase px-2 py-0.5 rounded-full border shadow-2xs ${getLeadCurrentStage(row.original).bg} ${getLeadCurrentStage(row.original).color} ${getLeadCurrentStage(row.original).border}`}>
+                        {getLeadCurrentStage(row.original).label}
+                      </span>
+                    ) : status ? (
                       <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${stageColors[status] || 'bg-indigo-100 text-indigo-700'}`}>
                         {status.replace('_', ' ')}
                       </span>
-                    )}
+                    ) : null}
                     {priority && (
                       <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${priorityColors[priority] || 'bg-slate-100 text-slate-500'}`}>
                         {priority}
@@ -1423,44 +1688,83 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
       />
 
       <Dialog open={!!rescheduleLogLead} onOpenChange={(open) => !open && setRescheduleLogLead(null)}>
-        <DialogContent className="max-w-md bg-white border-none shadow-2xl rounded-2xl p-6">
-          <DialogHeader className="mb-4 border-b border-slate-100 pb-4">
-            <DialogTitle className="text-xl font-heading font-semibold text-rose-600 flex items-center gap-2">
-              <Calendar size={20} className="text-rose-500" /> Reschedule History
-            </DialogTitle>
+        <DialogContent className="max-w-lg bg-white border-none shadow-2xl rounded-2xl p-6">
+          <DialogHeader className="mb-3 border-b border-slate-100 pb-3">
+            <div className="flex items-center justify-between">
+              <DialogTitle className="text-lg font-heading font-semibold text-slate-900 flex items-center gap-2">
+                <CalendarClock size={22} className="text-rose-600" /> Reschedule History
+              </DialogTitle>
+              {rescheduleLogs.length > 0 && (
+                <Badge className="bg-rose-100 text-rose-800 border-none font-bold text-xs px-2.5 py-0.5">
+                  {rescheduleLogs.length} {rescheduleLogs.length === 1 ? 'Record' : 'Records'}
+                </Badge>
+              )}
+            </div>
+            {rescheduleLogLead && (
+              <p className="text-xs text-slate-500 font-medium mt-1">
+                Company: <span className="font-semibold text-slate-800">{rescheduleLogLead.company_name || rescheduleLogLead['Party Name']}</span>
+              </p>
+            )}
           </DialogHeader>
-          <div className="max-h-[60vh] overflow-y-auto pr-2 -mr-2">
+          <div className="max-h-[60vh] overflow-y-auto pr-1 space-y-3">
             {isLoadingLogs ? (
-              <div className="space-y-4">
-                <Skeleton className="h-20 w-full rounded-xl bg-slate-100" />
-                <Skeleton className="h-20 w-full rounded-xl bg-slate-100" />
+              <div className="space-y-3">
+                <Skeleton className="h-24 w-full rounded-xl bg-slate-100" />
+                <Skeleton className="h-24 w-full rounded-xl bg-slate-100" />
               </div>
             ) : rescheduleLogs.length > 0 ? (
               <div className="space-y-3">
-                {rescheduleLogs.map((log: any, idx: number) => (
-                  <div key={idx} className="bg-slate-50 border border-slate-100 rounded-xl p-4 hover:shadow-sm transition-shadow">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[11px] font-bold text-slate-500 font-mono tracking-tight">{formatDateToDMY(log.timestamp || log.Timestamp)}</span>
-                      <Badge variant="outline" className="text-[9px] bg-white text-slate-400 border-slate-200 uppercase">{log.user_id || log.Stage || 'SYSTEM'}</Badge>
+                {rescheduleLogs.map((log: any, idx: number) => {
+                  const rDate = log.reschedule_date || log['Reschedule Date'] || log['reschedule_date'];
+                  const rStage = log.stage || log.Stage || 'MEETING';
+                  const rRemark = log.remark || log.Remark || log.remarks;
+                  const rUser = log.sales_person || log.user_id || log['Sales Person'];
+                  const rTime = log.timestamp || log.Timestamp || log.created_at;
+
+                  return (
+                    <div key={idx} className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 hover:border-rose-200 transition-colors space-y-2">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded text-[10px]">
+                            #{rescheduleLogs.length - idx}
+                          </span>
+                          <Badge variant="outline" className="bg-white text-indigo-700 font-bold uppercase text-[10px] border-indigo-200">
+                            {rStage.replace(/_/g, ' ')}
+                          </Badge>
+                        </div>
+                        <span className="text-[11px] font-medium text-slate-400">
+                          Logged: {formatDateToDMY(rTime) || rTime || '-'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                        <span className="text-slate-500">New Scheduled Date:</span>
+                        <span className="text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
+                          {formatDateToDMY(rDate) || rDate || '-'}
+                        </span>
+                      </div>
+
+                      {rRemark ? (
+                        <div className="bg-white p-2.5 rounded-lg border border-slate-100 text-xs">
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Remark:</span>
+                          <p className="text-slate-700 italic font-medium">"{rRemark}"</p>
+                        </div>
+                      ) : null}
+
+                      {rUser && (
+                        <div className="text-[10px] text-slate-500 text-right pt-0.5 border-t border-slate-100/60">
+                          By: <span className="font-semibold text-slate-700">{rUser}</span>
+                        </div>
+                      )}
                     </div>
-                    <p className="text-sm font-medium text-slate-700 leading-snug">
-                      {log['Reschedule Date'] 
-                        ? `Rescheduled to ${formatDateToDMY(log['Reschedule Date'])} (Stage: ${log.Stage || 'MEETING'})`
-                        : log.remarks || `Moved from ${log.prev_stage?.replace('_', ' ')} to ${log.next_stage?.replace('_', ' ')}`}
-                    </p>
-                    {log.Remark && (
-                      <p className="mt-1 text-xs text-slate-500 leading-snug">
-                        Remark: {log.Remark}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
-              <div className="text-center py-12 flex flex-col items-center gap-2">
-                <Calendar size={32} className="text-slate-200 mb-2" />
-                <p className="text-slate-500 font-medium">No history logs found.</p>
-                <p className="text-xs text-slate-400">Reschedules might not have been logged.</p>
+              <div className="text-center py-10 flex flex-col items-center gap-2">
+                <Calendar size={32} className="text-slate-200 mb-1" />
+                <p className="text-slate-600 font-semibold text-sm">No reschedule history found</p>
+                <p className="text-xs text-slate-400">Previous reschedules will appear here once logged.</p>
               </div>
             )}
           </div>

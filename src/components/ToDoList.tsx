@@ -184,12 +184,12 @@ export default function ToDoList() {
           },
           body: uploadData
         });
-        const result = await response.json();
+        const result: any = await response.json();
         setIsUploading(false);
-        if (result.webViewLink) {
-          imageUrl = result.webViewLink;
+        if (result?.webViewLink || result?.url) {
+          imageUrl = result.webViewLink || result.url;
         } else {
-          toast.error(result.error || 'Image upload failed');
+          toast.error(result?.error || 'Image upload failed');
           return;
         }
       }

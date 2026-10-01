@@ -11,7 +11,7 @@ import {
   Cell,
   Legend
 } from 'recharts';
-import { formatDateToDMY, getEmbeddableUrl } from '../lib/utils';
+import { formatDateToDMY, getEmbeddableUrl, normalizeSalesPersonName } from '../lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { 
   Download, 
@@ -25,6 +25,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useApi } from '../lib/api';
+import { safeGetItem, safeSetItem } from '../lib/storage';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -167,17 +168,20 @@ export default function Reports() {
   };
 
   useEffect(() => {
-    async function loadData() {
+    async function loadData(force = false) {
       try {
-        const cached = localStorage.getItem('crm_leads_cache');
-        if (cached) {
-          try { setLeads(JSON.parse(cached)); } catch(e) {}
+        if (!force) {
+          const cached = safeGetItem('crm_leads_cache');
+          if (cached) {
+            try { setLeads(JSON.parse(cached)); } catch(e) {}
+          }
         }
         setIsSyncing(true);
-        const data = await request('/api/leads', { silent: !!cached });
+        const url = force ? '/api/leads?force=true' : '/api/leads';
+        const data = await request(url, { silent: !force });
         if (data && Array.isArray(data)) {
           setLeads(data);
-          localStorage.setItem('crm_leads_cache', JSON.stringify(data));
+          safeSetItem('crm_leads_cache', JSON.stringify(data));
         }
       } catch (err) {
         console.error('Failed to load report data:', err);
@@ -205,26 +209,36 @@ export default function Reports() {
         setLeads(e.detail);
       }
     };
+    const handleRefresh = () => {
+      loadData(true);
+    };
+
     window.addEventListener('crm_leads_updated', handleSync);
-    return () => window.removeEventListener('crm_leads_updated', handleSync);
+    window.addEventListener('crm_leads_refresh', handleRefresh);
+    return () => {
+      window.removeEventListener('crm_leads_updated', handleSync);
+      window.removeEventListener('crm_leads_refresh', handleRefresh);
+    };
   }, []);
 
   const salesPersonsList = useMemo(() => {
-    const list = new Set<string>();
+    const map = new Map<string, string>();
     leads.forEach(l => {
-      const name = l['Sales Person Name'] || l.owner_id || 'Unassigned';
-      if (name) {
-        list.add(name.trim());
+      const rawName = l.sales_person_name || l['Sales Person Name'] || l.sales_person || l.owner_id || 'Unassigned';
+      if (rawName) {
+        const name = normalizeSalesPersonName(rawName);
+        map.set(name.toLowerCase(), name);
       }
     });
-    return Array.from(list).sort();
+    return Array.from(map.values()).sort();
   }, [leads]);
 
   const filteredLeads = useMemo(() => {
     return leads.filter(l => {
       // 1. Sales Person filter
       if (selectedSalesPerson && selectedSalesPerson !== 'ALL') {
-        const spName = (l['Sales Person Name'] || l.owner_id || 'Unassigned').toLowerCase().trim();
+        const rawName = l.sales_person_name || l['Sales Person Name'] || l.sales_person || l.owner_id || 'Unassigned';
+        const spName = normalizeSalesPersonName(rawName).toLowerCase().trim();
         if (spName !== selectedSalesPerson.toLowerCase().trim()) return false;
       }
 
@@ -254,14 +268,17 @@ export default function Reports() {
     const isWon = (l: any) => l.order_status && String(l.order_status).toLowerCase().trim() === 'recieved';
     
     filteredLeads.forEach((l: any) => {
-      const name = l['Sales Person Name'] || l.owner_id || 'Unassigned';
-      if (!groups[name]) {
-        groups[name] = { name, leads: 0, conversions: 0, value: 0 };
+      const rawName = l.sales_person_name || l['Sales Person Name'] || l.sales_person || l.owner_id || 'Unassigned';
+      const name = normalizeSalesPersonName(rawName);
+      const key = name.toLowerCase();
+
+      if (!groups[key]) {
+        groups[key] = { name, leads: 0, conversions: 0, value: 0 };
       }
-      groups[name].leads++;
+      groups[key].leads++;
       if (isWon(l)) {
-        groups[name].conversions++;
-        groups[name].value += Number(l.expected_value || 0);
+        groups[key].conversions++;
+        groups[key].value += Number(l.expected_value || 0);
       }
     });
 

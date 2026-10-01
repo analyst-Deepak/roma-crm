@@ -25,8 +25,9 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { getEmbeddableUrl } from '../lib/utils';
+import { getEmbeddableUrl, normalizeSalesPersonName } from '../lib/utils';
 import { useApi } from '../lib/api';
+import { safeGetItem, safeSetItem } from '../lib/storage';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Skeleton } from './ui/skeleton';
 import { Button } from './ui/button';
@@ -150,17 +151,20 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    async function fetchData() {
+    async function fetchData(force = false) {
       try {
-        const cached = localStorage.getItem('crm_leads_cache');
-        if (cached) {
-          try { setLeads(JSON.parse(cached)); } catch(e) {}
+        if (!force) {
+          const cached = safeGetItem('crm_leads_cache');
+          if (cached) {
+            try { setLeads(JSON.parse(cached)); } catch(e) {}
+          }
         }
         setIsSyncing(true);
-        const data = await request('/api/leads', { silent: !!cached });
+        const url = force ? '/api/leads?force=true' : '/api/leads';
+        const data = await request(url, { silent: !force });
         if (data && Array.isArray(data)) {
           setLeads(data);
-          localStorage.setItem('crm_leads_cache', JSON.stringify(data));
+          safeSetItem('crm_leads_cache', JSON.stringify(data));
         }
       } catch (err) {
         console.error('Failed to load dashboard data:', err);
@@ -188,26 +192,36 @@ export default function Dashboard() {
         setLeads(e.detail);
       }
     };
+    const handleRefresh = () => {
+      fetchData(true);
+    };
+
     window.addEventListener('crm_leads_updated', handleSync);
-    return () => window.removeEventListener('crm_leads_updated', handleSync);
+    window.addEventListener('crm_leads_refresh', handleRefresh);
+    return () => {
+      window.removeEventListener('crm_leads_updated', handleSync);
+      window.removeEventListener('crm_leads_refresh', handleRefresh);
+    };
   }, []);
 
   const salesPersonsList = useMemo(() => {
-    const list = new Set<string>();
+    const map = new Map<string, string>();
     leads.forEach(l => {
-      const name = l['Sales Person Name'] || l.owner_id || 'Unassigned';
-      if (name) {
-        list.add(name.trim());
+      const rawName = l.sales_person_name || l['Sales Person Name'] || l.sales_person || l.owner_id || 'Unassigned';
+      if (rawName) {
+        const name = normalizeSalesPersonName(rawName);
+        map.set(name.toLowerCase(), name);
       }
     });
-    return Array.from(list).sort();
+    return Array.from(map.values()).sort();
   }, [leads]);
 
   const filteredLeads = useMemo(() => {
     return leads.filter(l => {
       // 1. Sales Person filter
       if (selectedSalesPerson && selectedSalesPerson !== 'ALL') {
-        const spName = (l['Sales Person Name'] || l.owner_id || 'Unassigned').toLowerCase().trim();
+        const rawName = l.sales_person_name || l['Sales Person Name'] || l.sales_person || l.owner_id || 'Unassigned';
+        const spName = normalizeSalesPersonName(rawName).toLowerCase().trim();
         if (spName !== selectedSalesPerson.toLowerCase().trim()) return false;
       }
 

@@ -42,6 +42,7 @@ import NewLeadDialog from './NewLeadDialog';
 import LeadDetailsSheet from './LeadDetailsSheet';
 import { useDebounce } from '../hooks/useDebounce';
 import { useApi } from '../lib/api';
+import { safeGetItem, safeSetItem } from '../lib/storage';
 import { formatDateToDMY, getEmbeddableUrl } from '../lib/utils';
 import { toast } from 'sonner';
 
@@ -147,7 +148,7 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick }: { cl
   ];
 
   const pipelineStages = [
-    { name: 'Cold', icon: Snowflake, path: '/pipeline/cold' },
+    { name: 'All Leads', icon: Layers, path: '/pipeline/all' },
     { name: 'Lead', icon: UserPlus, path: '/pipeline/lead' },
     { name: 'Meeting', icon: Calendar, path: '/pipeline/meeting' },
     { name: 'Sample', icon: Package, path: '/pipeline/sample' },
@@ -188,7 +189,7 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick }: { cl
           </Button>
         </div>
 
-      <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto scrollbar-hide">
+      <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:#334155_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-700 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent hover:[&::-webkit-scrollbar-thumb]:bg-slate-600">
         <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-2 border-l-2 border-indigo-500/50 ml-1 pl-2">Main Menu</div>
         {filteredMenu.filter(i => i.name === 'Dashboard' || i.name === 'Reports' || i.name === 'Meeting Checklist' || i.name === 'To Do List' || i.name === 'Other').map((item) => {
           const isActive = location.pathname === item.path;
@@ -251,8 +252,10 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick }: { cl
           );
         })}
 
-        <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-8 border-l-2 border-indigo-500/50 ml-1 pl-2">Admin</div>
-        {filteredMenu.filter(i => i.name !== 'Dashboard' && i.name !== 'Reports' && i.name !== 'Meeting Checklist' && i.name !== 'Other').map((item) => {
+        {filteredMenu.some(i => i.name !== 'Dashboard' && i.name !== 'Reports' && i.name !== 'Meeting Checklist' && i.name !== 'To Do List' && i.name !== 'Other') && (
+          <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-8 border-l-2 border-indigo-500/50 ml-1 pl-2">Admin</div>
+        )}
+        {filteredMenu.filter(i => i.name !== 'Dashboard' && i.name !== 'Reports' && i.name !== 'Meeting Checklist' && i.name !== 'To Do List' && i.name !== 'Other').map((item) => {
           const isActive = location.pathname === item.path;
           return (
             <Link key={item.path} to={item.path} onClick={onNavItemClick} className="block relative">
@@ -368,7 +371,7 @@ export function Shell({ children }: LayoutProps) {
 
   const fetchLeads = async (silent = false) => {
     try {
-      const cached = localStorage.getItem('crm_leads_cache');
+      const cached = safeGetItem('crm_leads_cache');
       if (cached && !silent) {
         try { setLeads(JSON.parse(cached)); } catch(e) {}
       }
@@ -376,11 +379,13 @@ export function Shell({ children }: LayoutProps) {
       const data = await request(endpoint, { silent });
       if (data && Array.isArray(data)) {
         setLeads(data);
-        localStorage.setItem('crm_leads_cache', JSON.stringify(data));
+        safeSetItem('crm_leads_cache', JSON.stringify(data));
         window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: data }));
       }
-    } catch (err) {
-      console.error('Error fetching leads for layout notifications:', err);
+    } catch (err: any) {
+      if (!silent) {
+        console.error('Error fetching leads for layout notifications:', err);
+      }
     }
   };
 

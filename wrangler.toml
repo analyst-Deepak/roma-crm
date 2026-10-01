@@ -1,0 +1,24 @@
+name = "crm"
+main = "src/worker/index.ts"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+account_id = "5f396947cc8d0dd9572e3280aae25279"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+# Cloudflare D1 Database Binding
+[[d1_databases]]
+binding = "DB"
+database_name = "crm"
+database_id = "590271c5-b3e6-435b-bf73-99eff1061168"
+
+[vars]
+JWT_SECRET = "piramal-crm-super-secret-key-2026"
+CLOUDINARY_CLOUD_NAME = "dhbtn1ecx"
+CLOUDINARY_UPLOAD_PRESET = "crm_preset"
+
+[triggers]
+crons = ["30 3 * * *", "30 4 * * *"] # 9:00 AM and 10:00 AM IST (UTC 03:30 & 04:30)
+

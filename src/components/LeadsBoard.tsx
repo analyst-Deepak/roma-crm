@@ -12,7 +12,9 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useApi } from '../lib/api';
+import { safeGetItem, safeSetItem } from '../lib/storage';
 import { Lead, LeadStatus } from '../types';
+import { getLeadCurrentStage, normalizeSalesPersonName } from '../lib/utils';
 import { Card, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
@@ -39,16 +41,16 @@ import { useGlobalFilter } from '../hooks/useGlobalFilter';
 import { SearchableSelect } from './ui/searchable-select';
 
 const STAGES: LeadStatus[] = [
-  LeadStatus.COLD,
   LeadStatus.LEAD,
   LeadStatus.MEETING,
+  LeadStatus.SAMPLE,
   LeadStatus.TECHNICAL_DISCUSSION,
   LeadStatus.NEGOTIATION,
   LeadStatus.ORDER
 ];
 
 const STAGE_LABELS: Record<LeadStatus, string> = {
-  [LeadStatus.COLD]: 'Cold',
+  [LeadStatus.COLD]: 'Lead',
   [LeadStatus.LEAD]: 'Lead',
   [LeadStatus.MEETING]: 'Meeting',
   [LeadStatus.SAMPLE]: 'Sample',
@@ -68,14 +70,15 @@ export default function KanbanBoard() {
   const [isSyncing, setIsSyncing] = useState(false);
 
   const salesPersonsList = useMemo(() => {
-    const list = new Set<string>();
+    const map = new Map<string, string>();
     leads.forEach(lead => {
-      const spName = lead['Sales Person Name'] || lead.owner_id || 'Unassigned';
-      if (spName) {
-        list.add(spName.trim());
+      const rawName = lead.sales_person_name || lead['Sales Person Name'] || lead.sales_person || lead.owner_id || 'Unassigned';
+      if (rawName) {
+        const name = normalizeSalesPersonName(rawName);
+        map.set(name.toLowerCase(), name);
       }
     });
-    return Array.from(list).sort();
+    return Array.from(map.values()).sort();
   }, [leads]);
 
   const filteredLeads = useMemo(() => {
@@ -83,21 +86,22 @@ export default function KanbanBoard() {
       return leads;
     }
     return leads.filter(lead => {
-      const spName = (lead['Sales Person Name'] || lead.owner_id || 'Unassigned').toLowerCase().trim();
+      const rawName = lead.sales_person_name || lead['Sales Person Name'] || lead.sales_person || lead.owner_id || 'Unassigned';
+      const spName = normalizeSalesPersonName(rawName).toLowerCase().trim();
       return spName === selectedSalesPerson.toLowerCase().trim();
     });
   }, [leads, selectedSalesPerson]);
 
   const fetchLeads = async () => {
     try {
-      const cached = localStorage.getItem('crm_leads_cache');
+      const cached = safeGetItem('crm_leads_cache');
       if (cached) {
         try { setLeads(JSON.parse(cached)); } catch(e) {}
       }
       setIsSyncing(true);
       const data = await request('/api/leads', { silent: !!cached });
       setLeads(data);
-      localStorage.setItem('crm_leads_cache', JSON.stringify(data));
+      safeSetItem('crm_leads_cache', JSON.stringify(data));
     } catch (err) {
       console.error(err);
     } finally {
@@ -129,45 +133,46 @@ export default function KanbanBoard() {
       const nextLeads = prev.map(lead => (
         lead.id === updatedLead.id ? { ...lead, ...updatedLead } : lead
       ));
-      localStorage.setItem('crm_leads_cache', JSON.stringify(nextLeads));
+      safeSetItem('crm_leads_cache', JSON.stringify(nextLeads));
       window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextLeads }));
       return nextLeads;
     });
   }, []);
 
   const moveLead = async (leadId: string, nextStage: LeadStatus) => {
+    const prevSnapshot = [...leads];
+    // Instant optimistic update (0ms UI latency)
+    setLeads(prev => {
+      const nextLeads = prev.map(lead => (
+        lead.id === leadId ? { ...lead, stage: nextStage, status: nextStage } : lead
+      ));
+      safeSetItem('crm_leads_cache', JSON.stringify(nextLeads));
+      window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextLeads }));
+      return nextLeads;
+    });
+
     try {
       const updatedLead = await request(`/api/leads/${leadId}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status: nextStage }),
+        body: JSON.stringify({ status: nextStage, stage: nextStage }),
       });
       toast.success('Lead stage updated');
-      applyLeadUpdate((updatedLead && typeof updatedLead === 'object') ? updatedLead : ({ id: leadId, status: nextStage } as Lead));
+      if (updatedLead && typeof updatedLead === 'object') {
+        applyLeadUpdate(updatedLead);
+      }
+      window.dispatchEvent(new CustomEvent('crm_leads_refresh'));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(err.message || 'Failed to update stage');
+      setLeads(prevSnapshot);
+      safeSetItem('crm_leads_cache', JSON.stringify(prevSnapshot));
     }
   };
 
   const leadsByStage = STAGES.reduce((acc, stage) => {
     let stageLeads = filteredLeads.filter(l => {
-      // Ensure CLOSED leads ONLY show in the 'closed' stage column
-      if (stage !== LeadStatus.CLOSED && (l.closed_at || l.status?.toUpperCase() === 'CLOSED')) {
-        return false;
-      }
-
-      if (stage === LeadStatus.LEAD) {
-        return !!l.lead_planned_date && !l.lead_actual_date;
-      } else if (stage === LeadStatus.MEETING) {
-        return !!l.meeting_planned_date && !l.meeting_actual_date;
-      } else if (stage === LeadStatus.TECHNICAL_DISCUSSION) {
-        return !!l.tech_planned_date && !l.tech_actual_date;
-      } else if (stage === LeadStatus.NEGOTIATION) {
-        return !!l.negotiation_planned_date && !l.negotiation_actual_date;
-      } else if (stage === LeadStatus.ORDER) {
-        return !!l.order_planned_date && !l.order_actual_date;
-      } else {
-        return (l.status?.toUpperCase() || 'COLD') === stage;
-      }
+      const currentStageKey = getLeadCurrentStage(l).key;
+      const targetKey = stage === LeadStatus.TECHNICAL_DISCUSSION ? 'tech' : stage.toLowerCase();
+      return currentStageKey === targetKey;
     });
     acc[stage] = stageLeads;
     return acc;

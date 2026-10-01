@@ -4,10 +4,11 @@ import { Button } from './ui/button';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
-import { Lead, LeadStatus } from '../types';
+import { Lead, LeadStatus, RescheduleItem } from '../types';
 import { toast } from 'sonner';
 import { useApi } from '../lib/api';
-import { formatDateToDMY, formatDateToYMD } from '../lib/utils';
+import { safeGetItem, safeSetItem } from '../lib/storage';
+import { formatDateToDMY, formatDateToYMD, addDaysToDMY, getLeadCurrentStage } from '../lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem } from './ui/dropdown-menu';
 import { Badge } from './ui/badge';
@@ -109,7 +110,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [selectedStage, setSelectedStage] = useState<LeadStatus | ''>('');
   const [techProducts, setTechProducts] = useState<any[]>([]);
-
+  const [pastReschedules, setPastReschedules] = useState<RescheduleItem[]>([]);
 
   const [masterPaymentTerms, setMasterPaymentTerms] = useState<string[]>([]);
   const [masterPartyTypes, setMasterPartyTypes] = useState<string[]>([]);
@@ -136,28 +137,28 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
           const orderStatusSet = new Set<string>();
 
           res.forEach(row => {
-            const p = String(row['Product details.'] || '');
+            const p = String(row.product_details || row['Product details.'] || row['Product details'] || '');
             if (p.trim()) products.add(p.trim());
 
-            const pt = String(row['Payment Terms'] || '');
+            const pt = String(row.payment_terms || row['Payment Terms'] || '');
             if (pt.trim()) paymentTerms.add(pt.trim());
 
-            const party = String(row['Party Type classification:'] || '');
+            const party = String(row.party_type_classification || row['Party Type classification:'] || row['Party Type'] || '');
             if (party.trim()) partyTypes.add(party.trim());
 
-            const u = String(row['Unit'] || '');
+            const u = String(row.unit || row['Unit'] || '');
             if (u.trim()) units.add(u.trim());
             
-            const dIn = String(row['Delivery In'] || '');
+            const dIn = String(row.delivery_in || row['Delivery In'] || '');
             if (dIn.trim()) deliveryInSet.add(dIn.trim());
             
-            const unl = String(row['Unloading'] || '');
+            const unl = String(row.unloading || row['Unloading'] || '');
             if (unl.trim()) unloadingSet.add(unl.trim());
             
-            const trans = String(row[8] || row['Transport:'] || '');
+            const trans = String(row.transport || row['Transport:'] || row['Transport'] || '');
             if (trans.trim()) transportSet.add(trans.trim());
 
-            const ordStat = String(row[9] || row['Order Status'] || '');
+            const ordStat = String(row.order_status || row['Order Status'] || '');
             if (ordStat.trim()) orderStatusSet.add(ordStat.trim());
           });
 
@@ -174,8 +175,22 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
         console.error('Failed to load master data', err);
       }
     }
+
+    async function loadPastReschedules() {
+      if (!lead?.id) return;
+      try {
+        const res = await request(`/api/leads/${lead.id}/reschedules`, { silent: true });
+        setPastReschedules(res || []);
+      } catch (err) {
+        console.error('Failed to load past reschedules', err);
+      }
+    }
+
     if (isOpen) {
       loadMasterData();
+      if (lead?.id) {
+        loadPastReschedules();
+      }
     }
   }, [isOpen, request]);
 
@@ -251,17 +266,67 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
         setMotorPumpYesNo('');
       }
       
-      setTechProducts(lead.tech_products || []);
-      
-      let calculatedStageStr = (lead.status as string) || 'COLD';
-      if (currentStageView) {
-        calculatedStageStr = currentStageView.toUpperCase().replace('-', '_');
-        if (calculatedStageStr === 'TECH') calculatedStageStr = 'TECHNICAL_DISCUSSION';
-      } else if (!lead.status) {
-        calculatedStageStr = 'COLD';
+      if (Array.isArray(lead.tech_products) && lead.tech_products.length > 0) {
+        setTechProducts(lead.tech_products);
+      } else if (lead.id) {
+        request(`/api/leads/${lead.id}/tech-products`, { silent: true })
+          .then((data: any) => {
+            if (Array.isArray(data) && data.length > 0) {
+              setTechProducts(data.map((p: any) => ({
+                product_name: p.product_name || p['Product Name'] || p.product || '',
+                density: p.density || p['Density'] || '',
+                gcv: p.gcv || p['GCV'] || '',
+                flash_point: p.flash_point || p['Flash Point'] || '',
+                moisture: p.moisture || p['Moisture'] || '',
+                carbon_content: p.carbon_content || p['Carbon Content'] || '',
+                sulphur: p.sulphur || p['Sulphur'] || '',
+                remarks: p.remarks || p['Remarks in Detail.'] || p['Remarks in Detail'] || '',
+                sediment: p.sediment || p['Sediment.'] || p['Sediment'] || '',
+              })));
+            } else if (lead.tech_product || lead.product_details || lead.tech_density || lead.tech_gcv) {
+              setTechProducts([{
+                product_name: lead.tech_product || lead.product_details || lead.product || '',
+                density: lead.tech_density || '',
+                gcv: lead.tech_gcv || '',
+                flash_point: lead.tech_flash_point || '',
+                moisture: lead.tech_moisture || '',
+                carbon_content: lead.tech_carbon_content || '',
+                sulphur: lead.tech_sulphur || '',
+                remarks: lead.tech_remarks || '',
+                sediment: lead.tech_sediment || '',
+              }]);
+            } else {
+              setTechProducts([]);
+            }
+          })
+          .catch(() => {
+            if (lead.tech_product || lead.product_details || lead.tech_density || lead.tech_gcv) {
+              setTechProducts([{
+                product_name: lead.tech_product || lead.product_details || lead.product || '',
+                density: lead.tech_density || '',
+                gcv: lead.tech_gcv || '',
+                flash_point: lead.tech_flash_point || '',
+                moisture: lead.tech_moisture || '',
+                carbon_content: lead.tech_carbon_content || '',
+                sulphur: lead.tech_sulphur || '',
+                remarks: lead.tech_remarks || '',
+                sediment: lead.tech_sediment || '',
+              }]);
+            } else {
+              setTechProducts([]);
+            }
+          });
+      } else {
+        setTechProducts([]);
       }
       
-      setSelectedStage(promoteToStage || (calculatedStageStr as LeadStatus) || LeadStatus.COLD);
+      const stObj = getLeadCurrentStage(lead);
+      let calculatedStageStr = stObj.key.toUpperCase().replace('-', '_');
+      if (calculatedStageStr === 'TECH') calculatedStageStr = 'TECHNICAL_DISCUSSION';
+      if (calculatedStageStr === 'COLD') calculatedStageStr = 'LEAD';
+
+      const currentStage = (calculatedStageStr as LeadStatus) || LeadStatus.LEAD;
+      setSelectedStage(promoteToStage || currentStage);
     }
   }, [lead, isOpen, promoteToStage]);
 
@@ -271,7 +336,10 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
     
     setIsSaving(true);
     try {
-      const nowDmy = formatDateToDMY(new Date());
+      const now = new Date();
+      const nowDmy = formatDateToDMY(now);
+      const nextPlannedDmy = addDaysToDMY(now, 2);
+
       const payload: any = { 
         ...formData,
         product_details: selectedProducts.join(', '),
@@ -287,53 +355,134 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
       if (payload.sample_dispatch_date) payload.sample_dispatch_date = formatDateToDMY(payload.sample_dispatch_date);
       if (payload.sample_actual_date) payload.sample_actual_date = formatDateToDMY(payload.sample_actual_date);
 
-      // Do NOT send any planned dates as they are auto-generated in Google Sheets
-      delete payload.lead_planned_date;
-      delete payload.meeting_planned_date;
-      delete payload.tech_planned_date;
-      delete payload.negotiation_planned_date;
-      delete payload.order_planned_date;
-      
       if (selectedStage) {
         payload.status = selectedStage;
       }
 
-        // Automatically store actual dates based on stage movement or if they are missing
-        const stagesSeq = [
-          LeadStatus.LEAD,
-          LeadStatus.MEETING,
-          LeadStatus.SAMPLE,
-          LeadStatus.TECHNICAL_DISCUSSION,
-          LeadStatus.NEGOTIATION,
-          LeadStatus.ORDER,
-          LeadStatus.CLOSED
-        ];
+      // Automatically store planned and actual dates based on stage movement & skipping
+      const stagesSeq = [
+        LeadStatus.LEAD,
+        LeadStatus.MEETING,
+        LeadStatus.SAMPLE,
+        LeadStatus.TECHNICAL_DISCUSSION,
+        LeadStatus.NEGOTIATION,
+        LeadStatus.ORDER,
+        LeadStatus.CLOSED
+      ];
 
-        if (selectedStage) {
-          const selectedIndex = stagesSeq.indexOf(selectedStage as LeadStatus);
-          
-          if (selectedIndex >= stagesSeq.indexOf(LeadStatus.LEAD)) {
-            if (!lead.lead_actual_date && payload.custom_status !== 'Reschedule') payload.lead_actual_date = nowDmy;
+      // Determine the effective stage after submission
+      let effectiveStage: LeadStatus = selectedStage || originalStage;
+
+      // If the user did not change "Shift to Stage" (i.e. they are submitting the current stage form):
+      // Completing the form means current stage is done (actual date recorded) and it moves to next stage!
+      if (selectedStage === originalStage || !selectedStage) {
+        if (originalStage === LeadStatus.LEAD) {
+          if (payload.custom_status !== 'Reschedule' && payload.lead_status !== 'Reschedule') {
+            if (!payload.lead_actual_date) payload.lead_actual_date = nowDmy;
+            effectiveStage = LeadStatus.MEETING;
+            if (!payload.meeting_planned_date) payload.meeting_planned_date = payload.meeting_followup_date || nextPlannedDmy;
           }
-          if (selectedIndex >= stagesSeq.indexOf(LeadStatus.MEETING)) {
-            if (!lead.meeting_actual_date && payload.meeting_status !== 'Reschedule') payload.meeting_actual_date = nowDmy;
+        } else if (originalStage === LeadStatus.MEETING) {
+          if (payload.meeting_status !== 'Reschedule') {
+            if (!payload.meeting_actual_date) payload.meeting_actual_date = nowDmy;
+            effectiveStage = LeadStatus.SAMPLE;
+            if (!payload.sample_planned_date) payload.sample_planned_date = nextPlannedDmy;
           }
-          if (selectedIndex >= stagesSeq.indexOf(LeadStatus.SAMPLE)) {
-            if (!lead.sample_actual_date && payload.sample_status !== 'Reschedule') payload.sample_actual_date = nowDmy;
+        } else if (originalStage === LeadStatus.SAMPLE) {
+          if (payload.sample_status !== 'Reschedule') {
+            if (!payload.sample_actual_date) payload.sample_actual_date = nowDmy;
+            effectiveStage = LeadStatus.TECHNICAL_DISCUSSION;
+            if (!payload.tech_planned_date) payload.tech_planned_date = nextPlannedDmy;
           }
-          if (selectedIndex >= stagesSeq.indexOf(LeadStatus.TECHNICAL_DISCUSSION)) {
-            if (!lead.tech_actual_date && payload.tech_status !== 'Reschedule') payload.tech_actual_date = nowDmy;
+        } else if (originalStage === LeadStatus.TECHNICAL_DISCUSSION) {
+          if (payload.tech_status !== 'Reschedule') {
+            if (!payload.tech_actual_date) payload.tech_actual_date = nowDmy;
+            effectiveStage = LeadStatus.NEGOTIATION;
+            if (!payload.negotiation_planned_date) payload.negotiation_planned_date = nextPlannedDmy;
           }
-          if (selectedIndex >= stagesSeq.indexOf(LeadStatus.NEGOTIATION)) {
-            if (!lead.negotiation_actual_date && payload.negotiation_status !== 'Reschedule') payload.negotiation_actual_date = nowDmy;
+        } else if (originalStage === LeadStatus.NEGOTIATION) {
+          if (payload.negotiation_status !== 'Reschedule') {
+            if (!payload.negotiation_actual_date) payload.negotiation_actual_date = nowDmy;
+            effectiveStage = LeadStatus.ORDER;
+            if (!payload.order_planned_date) payload.order_planned_date = nextPlannedDmy;
           }
-          if (selectedIndex >= stagesSeq.indexOf(LeadStatus.ORDER)) {
-            if (!lead.order_actual_date && payload.order_status !== 'Reschedule') payload.order_actual_date = nowDmy;
-          }
-          if (selectedIndex >= stagesSeq.indexOf(LeadStatus.CLOSED)) {
-            if (!lead.closed_at) payload.closed_at = nowDmy;
+        } else if (originalStage === LeadStatus.ORDER) {
+          if (payload.order_status !== 'Reschedule') {
+            if (!payload.order_actual_date) payload.order_actual_date = nowDmy;
           }
         }
+      }
+
+      payload.status = effectiveStage;
+      payload.stage = effectiveStage;
+
+      const effectiveIndex = stagesSeq.indexOf(effectiveStage);
+
+      // For all stages strictly BEFORE effectiveStage (completed or skipped):
+      // Both planned_date and actual_date are filled so skipped stages are never pending!
+      if (effectiveIndex > stagesSeq.indexOf(LeadStatus.LEAD)) {
+        if (!lead.lead_planned_date && !payload.lead_planned_date) payload.lead_planned_date = nowDmy;
+        if (!lead.lead_actual_date && !payload.lead_actual_date && payload.custom_status !== 'Reschedule' && payload.lead_status !== 'Reschedule') {
+          payload.lead_actual_date = nowDmy;
+        }
+      }
+      if (effectiveIndex > stagesSeq.indexOf(LeadStatus.MEETING)) {
+        if (!lead.meeting_planned_date && !payload.meeting_planned_date) payload.meeting_planned_date = payload.meeting_followup_date || nowDmy;
+        if (!lead.meeting_actual_date && !payload.meeting_actual_date && payload.meeting_status !== 'Reschedule') {
+          payload.meeting_actual_date = nowDmy;
+        }
+      }
+      if (effectiveIndex > stagesSeq.indexOf(LeadStatus.SAMPLE)) {
+        if (!lead.sample_planned_date && !payload.sample_planned_date) payload.sample_planned_date = nowDmy;
+        if (!lead.sample_actual_date && !payload.sample_actual_date && payload.sample_status !== 'Reschedule') {
+          payload.sample_actual_date = nowDmy;
+        }
+      }
+      if (effectiveIndex > stagesSeq.indexOf(LeadStatus.TECHNICAL_DISCUSSION)) {
+        if (!lead.tech_planned_date && !payload.tech_planned_date) payload.tech_planned_date = nowDmy;
+        if (!lead.tech_actual_date && !payload.tech_actual_date && payload.tech_status !== 'Reschedule') {
+          payload.tech_actual_date = nowDmy;
+        }
+      }
+      if (effectiveIndex > stagesSeq.indexOf(LeadStatus.NEGOTIATION)) {
+        if (!lead.negotiation_planned_date && !payload.negotiation_planned_date) payload.negotiation_planned_date = nowDmy;
+        if (!lead.negotiation_actual_date && !payload.negotiation_actual_date && payload.negotiation_status !== 'Reschedule') {
+          payload.negotiation_actual_date = nowDmy;
+        }
+      }
+      if (effectiveIndex > stagesSeq.indexOf(LeadStatus.ORDER) || (effectiveStage === LeadStatus.ORDER && (payload.order_status === 'Recieved' || payload.order_status === 'Received'))) {
+        if (!lead.order_planned_date && !payload.order_planned_date) payload.order_planned_date = nowDmy;
+        if (!lead.order_actual_date && !payload.order_actual_date && payload.order_status !== 'Reschedule') {
+          payload.order_actual_date = nowDmy;
+        }
+      }
+
+      // For the active effectiveStage itself: set planned_date (+2 days) if not set, actual_date remains empty
+      if (effectiveStage === LeadStatus.MEETING) {
+        if (!lead.meeting_planned_date && !payload.meeting_planned_date) {
+          payload.meeting_planned_date = payload.meeting_followup_date || nextPlannedDmy;
+        }
+      } else if (effectiveStage === LeadStatus.SAMPLE) {
+        if (!lead.sample_planned_date && !payload.sample_planned_date) {
+          payload.sample_planned_date = nextPlannedDmy;
+        }
+      } else if (effectiveStage === LeadStatus.TECHNICAL_DISCUSSION) {
+        if (!lead.tech_planned_date && !payload.tech_planned_date) {
+          payload.tech_planned_date = nextPlannedDmy;
+        }
+      } else if (effectiveStage === LeadStatus.NEGOTIATION) {
+        if (!lead.negotiation_planned_date && !payload.negotiation_planned_date) {
+          payload.negotiation_planned_date = nextPlannedDmy;
+        }
+      } else if (effectiveStage === LeadStatus.ORDER) {
+        if (!lead.order_planned_date && !payload.order_planned_date) {
+          payload.order_planned_date = nextPlannedDmy;
+        }
+      } else if (effectiveStage === LeadStatus.CLOSED) {
+        if (!lead.closed_at) {
+          payload.closed_at = nowDmy;
+        }
+      }
 
       const savedLead = await request(`/api/leads/${lead.id}`, {
         method: 'PATCH',
@@ -347,14 +496,14 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
       } as Lead;
 
       try {
-        const cached = localStorage.getItem('crm_leads_cache');
+        const cached = safeGetItem('crm_leads_cache');
         if (cached) {
           const cachedLeads = JSON.parse(cached);
           if (Array.isArray(cachedLeads)) {
             const nextLeads = cachedLeads.map((item: Lead) => (
               item.id === lead.id ? { ...item, ...updatedLead } : item
             ));
-            localStorage.setItem('crm_leads_cache', JSON.stringify(nextLeads));
+            safeSetItem('crm_leads_cache', JSON.stringify(nextLeads));
             window.dispatchEvent(new CustomEvent('crm_leads_updated', { detail: nextLeads }));
           }
         }
@@ -481,7 +630,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                 },
                 body: uploadData
               });
-              const result = await response.json();
+              const result = (await response.json()) as { webViewLink?: string; error?: string };
               if (result.webViewLink) {
                 setFormData(prev => ({ ...prev, meeting_url: result.webViewLink }));
                 toast.success('Photo captured and uploaded successfully!', { id: toastId });
@@ -537,7 +686,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
         body: uploadData
       });
 
-      const result = await response.json();
+      const result = (await response.json()) as { webViewLink?: string; error?: string };
       if (result.webViewLink) {
         setFormData(prev => ({ ...prev, [fieldName]: result.webViewLink }));
         toast.success('File uploaded and linked successfully');
@@ -583,7 +732,6 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
   const isClosedFieldsVisible = selectedStage === LeadStatus.CLOSED;
 
   const STAGES_ORDER = [
-    LeadStatus.COLD,
     LeadStatus.LEAD,
     LeadStatus.MEETING,
     LeadStatus.SAMPLE,
@@ -593,15 +741,12 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
     LeadStatus.CLOSED
   ];
   
-  let calculatedOrigStageStr = (lead?.status as string) || 'COLD';
-  if (currentStageView) {
-    calculatedOrigStageStr = currentStageView.toUpperCase().replace('-', '_');
-    if (calculatedOrigStageStr === 'TECH') calculatedOrigStageStr = 'TECHNICAL_DISCUSSION';
-  } else if (!lead?.status) {
-    calculatedOrigStageStr = 'COLD';
-  }
+  const stObj = getLeadCurrentStage(lead);
+  let calculatedOrigStageStr = stObj.key.toUpperCase().replace('-', '_');
+  if (calculatedOrigStageStr === 'TECH') calculatedOrigStageStr = 'TECHNICAL_DISCUSSION';
+  if (calculatedOrigStageStr === 'COLD') calculatedOrigStageStr = 'LEAD';
   
-  const originalStage = (calculatedOrigStageStr as LeadStatus) || LeadStatus.COLD;
+  const originalStage = (calculatedOrigStageStr as LeadStatus) || LeadStatus.LEAD;
   const originalStageIndex = STAGES_ORDER.indexOf(originalStage);
   const allowedStages = originalStageIndex >= 0 ? STAGES_ORDER.slice(originalStageIndex) : STAGES_ORDER;
 
@@ -774,25 +919,65 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                 </div>
 
                 {formData.meeting_status === 'Reschedule' && (
-                  <div className="space-y-2 animate-in slide-in-from-top-2">
-                    <Label className="text-[10px] uppercase font-bold text-rose-500 tracking-wider flex items-center gap-1.5">
-                      <CalendarClock size={12} /> Reschedule Meeting Date
-                    </Label>
-                    <Input 
-                      type="date"
-                      value={formData.reschedule_date}
-                      onChange={(e) => setFormData(p => ({ ...p, reschedule_date: e.target.value }))}
-                      className="bg-rose-50 border-rose-200 text-sm h-11 focus-visible:ring-rose-500/20"
-                    />
-                    <Label className="text-[10px] uppercase font-bold text-rose-500 tracking-wider flex items-center gap-1.5">
-                      <MessageSquare size={12} /> Reschedule Remark
-                    </Label>
-                    <Textarea
-                      value={formData.reschedule_remark}
-                      onChange={(e) => setFormData(p => ({ ...p, reschedule_remark: e.target.value }))}
-                      className="bg-white border-rose-200 text-sm min-h-[70px] resize-none focus-visible:ring-rose-500/20"
-                      placeholder="Enter reschedule remark..."
-                    />
+                  <div className="space-y-3 animate-in slide-in-from-top-2 p-4 bg-rose-50/50 rounded-xl border border-rose-200">
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] uppercase font-bold text-rose-600 tracking-wider flex items-center gap-1.5">
+                        <CalendarClock size={12} /> Reschedule Meeting Date
+                      </Label>
+                      <Input 
+                        type="date"
+                        value={formData.reschedule_date}
+                        onChange={(e) => setFormData(p => ({ ...p, reschedule_date: e.target.value }))}
+                        className="bg-white border-rose-200 text-sm h-11 focus-visible:ring-rose-500/20"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] uppercase font-bold text-rose-600 tracking-wider flex items-center gap-1.5">
+                        <MessageSquare size={12} /> Reschedule Remark / Reason
+                      </Label>
+                      <Textarea
+                        value={formData.reschedule_remark}
+                        onChange={(e) => setFormData(p => ({ ...p, reschedule_remark: e.target.value }))}
+                        className="bg-white border-rose-200 text-sm min-h-[70px] resize-none focus-visible:ring-rose-500/20"
+                        placeholder="Enter reason for rescheduling..."
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Past Reschedules History Box */}
+                {pastReschedules && pastReschedules.length > 0 && (
+                  <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/70 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                        <CalendarClock size={14} className="text-amber-600" />
+                        Previous Reschedules ({pastReschedules.length})
+                      </Label>
+                      <Badge className="bg-amber-100 text-amber-800 border-none font-bold text-[10px]">
+                        {pastReschedules.length} Logged
+                      </Badge>
+                    </div>
+
+                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                      {pastReschedules.map((r, idx) => (
+                        <div key={r.id || idx} className="p-2.5 bg-white rounded-lg border border-amber-100 shadow-xs text-xs space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-bold text-slate-800">
+                              #{pastReschedules.length - idx} &bull; <span className="text-rose-600 font-bold">{r.reschedule_date || '-'}</span>
+                            </span>
+                            <span className="text-[10px] text-slate-400">{r.timestamp || r.created_at || '-'}</span>
+                          </div>
+                          {r.remark && (
+                            <p className="text-slate-700 italic bg-slate-50 p-1.5 rounded border border-slate-100 text-[11px]">
+                              "{r.remark}"
+                            </p>
+                          )}
+                          {r.sales_person && (
+                            <div className="text-[10px] text-slate-500">By: <span className="font-medium text-slate-700">{r.sales_person}</span></div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 

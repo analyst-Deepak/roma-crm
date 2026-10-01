@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS leads;
+DROP TABLE IF EXISTS reschedules;
+DROP TABLE IF EXISTS deleted_leads;
+DROP TABLE IF EXISTS todos;
+DROP TABLE IF EXISTS product_negotiations;
+DROP TABLE IF EXISTS followups;
+DROP TABLE IF EXISTS meeting_checklists;
+DROP TABLE IF EXISTS master_records;
+DROP TABLE IF EXISTS lead_history;

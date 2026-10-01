@@ -320,7 +320,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
         body: uploadData
       });
 
-      const result = await response.json();
+      const result = (await response.json()) as { webViewLink?: string; error?: string };
       if (result.webViewLink) {
         setFormData(prev => ({ ...prev, mcb_kit_url: result.webViewLink }));
         toast.success('File uploaded and linked successfully');
@@ -387,6 +387,8 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
         'Source': formData.source,
         'Gmail ID': formData.gmail_id,
         'Follow Up date': formatDateToDMY(formData.follow_up_date),
+        followup_date: formatDateToDMY(formData.follow_up_date),
+        lead_planned_date: formatDateToDMY(formData.follow_up_date),
         'Lead Start date': formData.lead_start_date ? formatDateToDMY(formData.lead_start_date) : '',
         'Gst Number': formData.gst_number,
         'Designation': contactValues.designations,

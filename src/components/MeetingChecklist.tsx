@@ -14,6 +14,8 @@ import {
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { useApi } from '../lib/api';
+import { safeGetItem } from '../lib/storage';
+import { normalizeSalesPersonName } from '../lib/utils';
 import { useAuth } from '../hooks/useAuth';
 import { UserRole } from '../types';
 import { SearchableSelect } from './ui/searchable-select';
@@ -190,23 +192,27 @@ export default function MeetingChecklist() {
   const completedCount = allItems.filter(item => checkedItems[item]).length;
   const editCompletedCount = allItems.filter(item => editCheckedItems[item]).length;
   const salesPersonsList = useMemo(() => {
-    const list = new Set<string>();
+    const map = new Map<string, string>();
     
     // From party names
     partyNameOptions.forEach(p => {
-      if (p.salesPerson) list.add(p.salesPerson.trim());
+      if (p.salesPerson) {
+        const name = normalizeSalesPersonName(p.salesPerson);
+        map.set(name.toLowerCase(), name);
+      }
     });
 
     // From Leads Cache (matches Reports.tsx exactly)
     try {
-      const cached = localStorage.getItem('crm_leads_cache');
+      const cached = safeGetItem('crm_leads_cache');
       if (cached) {
         const leads = JSON.parse(cached);
         if (Array.isArray(leads)) {
           leads.forEach(l => {
-            const name = l['Sales Person Name'] || l.owner_id;
-            if (name && name !== 'Unassigned') {
-              list.add(name.trim());
+            const rawName = l.sales_person_name || l['Sales Person Name'] || l.sales_person || l.owner_id;
+            if (rawName && rawName !== 'Unassigned') {
+              const name = normalizeSalesPersonName(rawName);
+              map.set(name.toLowerCase(), name);
             }
           });
         }
@@ -215,10 +221,10 @@ export default function MeetingChecklist() {
       // ignore
     }
 
-    // Add 'ADMIN' if not present as a fallback
-    list.add('ADMIN');
+    // Add 'Admin' if not present as a fallback
+    map.set('admin', 'Admin');
 
-    return Array.from(list).sort();
+    return Array.from(map.values()).sort();
   }, [partyNameOptions]);
 
   const allowedPartyNameOptions = useMemo(() => {
@@ -313,7 +319,25 @@ export default function MeetingChecklist() {
     setIsLoadingEntries(true);
     try {
       const data = await request('/api/meeting-checklist', { silent: true });
-      setEntries(Array.isArray(data) ? data : []);
+      if (Array.isArray(data)) {
+        const normalized: MeetingChecklistEntry[] = data.map((item: any) => {
+          const cl = item.checklist || {};
+          const completedItems = item.completedItems || Object.keys(cl).filter(k => cl[k]);
+          return {
+            id: String(item.id || item.rowIndex || Math.random()),
+            rowIndex: item.rowIndex || item.id,
+            date: item.date || '',
+            partyName: item.partyName || item.party_name || '',
+            checklist: cl,
+            completedItems,
+            completedCount: item.completedCount ?? completedItems.length,
+            totalCount: item.totalCount ?? 21,
+          };
+        });
+        setEntries(normalized);
+      } else {
+        setEntries([]);
+      }
     } catch (error: any) {
       toast.error(error.message || 'Failed to load meeting checklists');
     } finally {
@@ -660,7 +684,7 @@ export default function MeetingChecklist() {
                       <Badge className="border-indigo-100 bg-indigo-50 text-indigo-700">
                         {entry.completedCount}/{entry.totalCount} done
                       </Badge>
-                      {entry.completedItems.slice(0, 2).map(item => (
+                      {(entry.completedItems || []).slice(0, 2).map(item => (
                         <Badge key={item} variant="outline" className="max-w-full truncate border-slate-200 text-slate-500">
                           {item}
                         </Badge>

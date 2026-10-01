@@ -17,10 +17,12 @@ import {
   History,
   ExternalLink,
   Download,
-  Edit
+  Edit,
+  CalendarClock,
+  RotateCcw
 } from 'lucide-react';
 import { useApi } from '../lib/api';
-import { Lead, LeadStatus, Followup, LeadHistory, User, UserRole, Priority } from '../types';
+import { Lead, LeadStatus, Followup, LeadHistory, User, UserRole, Priority, RescheduleItem } from '../types';
 import { useAuth } from '../hooks/useAuth';
 import { INDIAN_STATES_DISTRICTS } from '../lib/locationData';
 import { 
@@ -62,6 +64,7 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
   const { request, loading } = useApi();
   const [followups, setFollowups] = useState<Followup[]>([]);
   const [history, setHistory] = useState<LeadHistory[]>([]);
+  const [reschedules, setReschedules] = useState<RescheduleItem[]>([]);
   const [techProducts, setTechProducts] = useState<any[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -336,11 +339,14 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
 
   const fetchExtraData = async () => {
     try {
-      const fData = await request(`/api/followups/${lead?.id}`);
-      setFollowups(fData);
+      const fData = await request(`/api/followups/${lead?.id}`, { silent: true });
+      setFollowups(fData || []);
       
-      const hData = await request(`/api/history/${lead?.id}`);
+      const hData = await request(`/api/history/${lead?.id}`, { silent: true });
       setHistory(hData || []);
+
+      const rData = await request(`/api/leads/${lead?.id}/reschedules`, { silent: true });
+      setReschedules(rData || []);
 
       const pData = await request(`/api/leads/${lead?.id}/tech-products`, { silent: true });
       setTechProducts(pData || []);
@@ -360,7 +366,7 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
     formData.append('file', file);
 
     try {
-      const uploadedFile = await fetch('/api/upload', {
+      const uploadedFile: any = await fetch('/api/upload', {
         method: 'POST',
         headers: {
             'Authorization': `Bearer ${localStorage.getItem('crm_token')}`
@@ -373,7 +379,7 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
       await request(`/api/leads/${lead?.id}`, {
         method: 'PATCH',
         body: JSON.stringify({
-          attachments: [...currentAttachments, { name: uploadedFile.name, url: uploadedFile.webViewLink }]
+          attachments: [...currentAttachments, { name: uploadedFile?.name || file.name, url: uploadedFile?.webViewLink || uploadedFile?.url || '' }]
         }),
       });
       
@@ -1052,65 +1058,86 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
                                                <div className="text-sm font-sans font-semibold text-slate-700">{renderValueOrLink(lead.tech_kit_url)}</div>
                                             </div>
                                           )}
-                                          {techProducts && techProducts.length > 0 && (
-                                            <div className="md:col-span-2 mt-2 space-y-3">
-                                              <span className="text-[10px] font-heading uppercase font-bold text-slate-500 tracking-widest border-b pb-1 inline-block">Products Negotiated</span>
-                                              <div className="grid gap-3">
-                                                {techProducts.map((prod, idx) => (
-                                                  <div key={idx} className="p-3 bg-white border border-slate-200 rounded-lg text-sm grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                                    <div>
-                                                      <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Product Name</span>
-                                                      <span className="font-semibold text-slate-700 text-xs">{prod['Product Name'] || '-'}</span>
-                                                    </div>
-                                                    <div>
-                                                      <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Density</span>
-                                                      <span className="font-semibold text-slate-700 text-xs">{prod['Density'] || '-'}</span>
-                                                    </div>
-                                                    <div>
-                                                      <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">GCV</span>
-                                                      <span className="font-semibold text-slate-700 text-xs">{prod['GCV'] || '-'}</span>
-                                                    </div>
-                                                    <div>
-                                                      <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Flash Point</span>
-                                                      <span className="font-semibold text-slate-700 text-xs">{prod['Flash Point'] || '-'}</span>
-                                                    </div>
-                                                    <div>
-                                                      <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Moisture</span>
-                                                      <span className="font-semibold text-slate-700 text-xs">{prod['Moisture'] || '-'}</span>
-                                                    </div>
-                                                    <div>
-                                                      <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Carbon Content</span>
-                                                      <span className="font-semibold text-slate-700 text-xs">{prod['Carbon Content'] || '-'}</span>
-                                                    </div>
-                                                    <div>
-                                                      <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Sulphur</span>
-                                                      <span className="font-semibold text-slate-700 text-xs">{prod['Sulphur'] || '-'}</span>
-                                                    </div>
-                                                    <div>
-                                                      <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Sediment</span>
-                                                      <span className="font-semibold text-slate-700 text-xs">{prod['Sediment.'] || prod['Sediment'] || '-'}</span>
-                                                    </div>
-                                                    {(prod['Remarks in Detail.'] || prod['Remarks in Detail'] || prod['Kit Attachment Url']) && (
-                                                      <div className="col-span-2 sm:col-span-4 mt-1 border-t border-slate-100 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                                        {(prod['Remarks in Detail.'] || prod['Remarks in Detail']) && (
-                                                          <div>
-                                                            <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Remarks</span>
-                                                            <span className="text-slate-600 text-xs">{prod['Remarks in Detail.'] || prod['Remarks in Detail']}</span>
-                                                          </div>
-                                                        )}
-                                                        {prod['Kit Attachment Url'] && (
-                                                          <div>
-                                                            <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Kit Attachment</span>
-                                                            <span className="text-slate-600 text-xs">{renderValueOrLink(prod['Kit Attachment Url'])}</span>
-                                                          </div>
-                                                        )}
+                                          {(() => {
+                                            const displayList = (techProducts && techProducts.length > 0)
+                                              ? techProducts
+                                              : (lead.tech_product || lead.tech_density || lead.tech_gcv || lead.product_details || lead.product)
+                                                ? [{
+                                                    product_name: lead.tech_product || lead.product_details || lead.product || '',
+                                                    density: lead.tech_density || '',
+                                                    gcv: lead.tech_gcv || '',
+                                                    flash_point: lead.tech_flash_point || '',
+                                                    moisture: lead.tech_moisture || '',
+                                                    carbon_content: lead.tech_carbon_content || '',
+                                                    sulphur: lead.tech_sulphur || '',
+                                                    remarks: lead.tech_remarks || '',
+                                                    sediment: lead.tech_sediment || '',
+                                                    kit_attachment_url: lead.tech_kit_url || lead.tech_kit_attachment_url || '',
+                                                  }]
+                                                : [];
+
+                                            if (displayList.length === 0) return null;
+
+                                            return (
+                                              <div className="md:col-span-2 mt-2 space-y-3">
+                                                <span className="text-[10px] font-heading uppercase font-bold text-slate-500 tracking-widest border-b pb-1 inline-block">Products Negotiated</span>
+                                                <div className="grid gap-3">
+                                                  {displayList.map((prod, idx) => (
+                                                    <div key={idx} className="p-3 bg-white border border-slate-200 rounded-lg text-sm grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                                      <div>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Product Name</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{prod.product_name || prod['Product Name'] || prod.product || lead.tech_product || lead.product_details || lead.product || '-'}</span>
                                                       </div>
-                                                    )}
-                                                  </div>
-                                                ))}
+                                                      <div>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Density</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{prod.density || prod['Density'] || lead.tech_density || '-'}</span>
+                                                      </div>
+                                                      <div>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">GCV</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{prod.gcv || prod['GCV'] || lead.tech_gcv || '-'}</span>
+                                                      </div>
+                                                      <div>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Flash Point</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{prod.flash_point || prod['Flash Point'] || lead.tech_flash_point || '-'}</span>
+                                                      </div>
+                                                      <div>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Moisture</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{prod.moisture || prod['Moisture'] || lead.tech_moisture || '-'}</span>
+                                                      </div>
+                                                      <div>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Carbon Content</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{prod.carbon_content || prod['Carbon Content'] || lead.tech_carbon_content || '-'}</span>
+                                                      </div>
+                                                      <div>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Sulphur</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{prod.sulphur || prod['Sulphur'] || lead.tech_sulphur || '-'}</span>
+                                                      </div>
+                                                      <div>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Sediment</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{prod.sediment || prod['Sediment.'] || prod['Sediment'] || lead.tech_sediment || '-'}</span>
+                                                      </div>
+                                                      {(prod.remarks || prod['Remarks in Detail.'] || prod['Remarks in Detail'] || prod.kit_attachment_url || prod['Kit Attachment Url'] || lead.tech_remarks || lead.tech_kit_url) && (
+                                                        <div className="col-span-2 sm:col-span-4 mt-1 border-t border-slate-100 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                          {(prod.remarks || prod['Remarks in Detail.'] || prod['Remarks in Detail'] || lead.tech_remarks) && (
+                                                            <div>
+                                                              <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Remarks</span>
+                                                              <span className="text-slate-600 text-xs">{prod.remarks || prod['Remarks in Detail.'] || prod['Remarks in Detail'] || lead.tech_remarks}</span>
+                                                            </div>
+                                                          )}
+                                                          {(prod.kit_attachment_url || prod['Kit Attachment Url'] || lead.tech_kit_url) && (
+                                                            <div>
+                                                              <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Kit Attachment</span>
+                                                              <span className="text-slate-600 text-xs">{renderValueOrLink(prod.kit_attachment_url || prod['Kit Attachment Url'] || lead.tech_kit_url)}</span>
+                                                            </div>
+                                                          )}
+                                                        </div>
+                                                      )}
+                                                    </div>
+                                                  ))}
+                                                </div>
                                               </div>
-                                            </div>
-                                          )}
+                                            );
+                                          })()}
                                        </div>
                                     </div>
                                  )}
@@ -1221,8 +1248,55 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
                                                 <span className="text-[10px] font-heading uppercase font-bold text-slate-400 tracking-tight">Order Attachment</span>
                                                 <div className="text-sm font-sans font-semibold text-slate-700">{renderValueOrLink(lead.order_attachment_url)}</div>
                                              </div>
-                                           )}
-                                        </div>
+                                            )}
+                                         </div>
+
+                                        {/* Meeting Reschedules History Section */}
+                                        {reschedules && reschedules.length > 0 && (
+                                          <div className="mt-4 p-4 rounded-xl bg-amber-50/50 border border-amber-200/60 space-y-3">
+                                            <div className="flex items-center justify-between">
+                                              <h5 className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                                                <CalendarClock size={14} className="text-amber-600" />
+                                                Reschedule History ({reschedules.length})
+                                              </h5>
+                                              <Badge className="bg-amber-100 text-amber-800 border-none font-bold text-[10px]">
+                                                {reschedules.length} Total {reschedules.length === 1 ? 'Reschedule' : 'Reschedules'}
+                                              </Badge>
+                                            </div>
+
+                                            <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                                              {reschedules.map((r, idx) => (
+                                                <div key={r.id || idx} className="p-3 bg-white rounded-lg border border-amber-100 shadow-sm flex flex-col gap-1.5 text-xs">
+                                                  <div className="flex items-center justify-between flex-wrap gap-2">
+                                                    <div className="flex items-center gap-2">
+                                                      <span className="font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded text-[10px]">
+                                                        #{reschedules.length - idx}
+                                                      </span>
+                                                      <span className="font-semibold text-slate-800">
+                                                        New Date: <span className="text-rose-600 font-bold">{r.reschedule_date || '-'}</span>
+                                                      </span>
+                                                    </div>
+                                                    <span className="text-[10px] text-slate-400 font-medium">
+                                                      Logged on: {r.timestamp || r.created_at || '-'}
+                                                    </span>
+                                                  </div>
+
+                                                  <div className="bg-slate-50 p-2 rounded border border-slate-100 text-slate-700">
+                                                    <span className="font-bold text-slate-500 text-[10px] uppercase block mb-0.5">Remark:</span>
+                                                    <p className="italic text-xs font-medium text-slate-800">
+                                                      "{r.remark || 'No remark specified'}"
+                                                    </p>
+                                                  </div>
+
+                                                  <div className="flex items-center justify-between text-[10px] text-slate-500 pt-0.5">
+                                                    <span>Stage: <span className="font-semibold text-slate-700 uppercase">{r.stage || 'MEETING'}</span></span>
+                                                    {r.sales_person && <span>By: <span className="font-semibold text-slate-700">{r.sales_person}</span></span>}
+                                                  </div>
+                                                </div>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
                                      </div>
                                   )}
                                </div>

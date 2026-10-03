@@ -303,6 +303,8 @@ app.get('/api/leads', authMiddleware, async (c) => {
         l['Follow Up date'] = l.followup_date;
         l['MCBs. (KIT) URl'] = l.mcb_kit_url;
         l['Last Remarks'] = l.last_remarks;
+        l.timestamp = l.timestamp || l.Timestamp || '';
+        l.Timestamp = l.timestamp || l.Timestamp || '';
         l.mcb_requirement = l.mcb_requirement_url || '';
         l.kit_details = l.kit_url || '';
         l.meeting_number = l.meeting_contact_number || '';
@@ -443,6 +445,8 @@ const handleCreateLead = async (c: any) => {
       owner_id: ownerId,
       followup_date: followupDate,
       lead_planned_date: leadPlannedDate,
+      timestamp: currentTimestamp,
+      Timestamp: currentTimestamp,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       is_deleted: 0

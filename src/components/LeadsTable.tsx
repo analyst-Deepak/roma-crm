@@ -676,7 +676,7 @@ export default function LeadsTable() {
           meta: { className: 'hidden md:table-cell' },
           header: 'Entry Date',
           sortingFn: customDateSortFn,
-          cell: ({ row }) => <div className="text-[11px] font-bold text-slate-600 whitespace-nowrap">{formatDateToDMY(row.original.created_at || row.original.Timestamp) || '-'}</div>
+          cell: ({ row }) => <div className="text-[11px] font-bold text-slate-600 whitespace-nowrap">{formatDateToDMY(row.original.timestamp || row.original.Timestamp || row.original['Timestamp'] || row.original.created_at) || '-'}</div>
         },
         {
           accessorKey: 'followup_date',
@@ -863,7 +863,7 @@ export default function LeadsTable() {
           header: 'Timestamp',
           sortingFn: customDateSortFn,
           cell: ({ row }) => {
-            const raw = row.original.Timestamp || row.original.created_at;
+            const raw = row.original.timestamp || row.original.Timestamp || row.original['Timestamp'] || row.original.created_at;
             return <div className="text-xs font-bold text-slate-600 tracking-tight whitespace-nowrap">{formatDateToDMY(raw) || '-'}</div>;
           }
         },
@@ -1058,7 +1058,7 @@ export default function LeadsTable() {
       header: 'Timestamp',
       sortingFn: customDateSortFn,
       cell: ({ row }) => {
-        return <div className="text-[10px] text-slate-600 font-sans font-medium uppercase tracking-tight">{formatDateToDMY(row.original.created_at || row.original.Timestamp)}</div>;
+        return <div className="text-[10px] text-slate-600 font-sans font-medium uppercase tracking-tight">{formatDateToDMY(row.original.timestamp || row.original.Timestamp || row.original['Timestamp'] || row.original.created_at)}</div>;
       },
     });
 
@@ -1098,7 +1098,7 @@ export default function LeadsTable() {
       header: 'Timestamp',
       sortingFn: customDateSortFn,
       cell: ({ row }) => {
-        return <div className="text-[10px] text-slate-600 font-sans font-medium uppercase tracking-tight">{formatDateToDMY(row.original.created_at || row.original.Timestamp)}</div>;
+        return <div className="text-[10px] text-slate-600 font-sans font-medium uppercase tracking-tight">{formatDateToDMY(row.original.timestamp || row.original.Timestamp || row.original['Timestamp'] || row.original.created_at)}</div>;
       },
     },
     {
@@ -1509,7 +1509,7 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
             const district = row.original.District || '';
             const status = row.original.status as string;
             const priority = row.original.priority || '';
-            const createdAt = formatDateToDMY(row.original.created_at || row.original.Timestamp);
+            const createdAt = formatDateToDMY(row.original.timestamp || row.original.Timestamp || row.original['Timestamp'] || row.original.created_at);
             const followUpDate = row.original['Follow Up date'] || row.original.followup_date;
             const rescheduleDate = row.original.reschedule_date || row.original['Reschedule Date'];
             const plannedDate = historyConfig

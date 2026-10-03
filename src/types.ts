@@ -80,6 +80,7 @@ export interface Lead {
   'Entry By Id'?: string;
   entry_by_id?: string;
   Timestamp?: string;
+  timestamp?: string;
   
   // Close details if CLOSED
   close_reason?: string;

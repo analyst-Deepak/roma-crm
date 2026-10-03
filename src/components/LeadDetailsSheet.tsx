@@ -557,7 +557,7 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
             </div>
             <DialogTitle className="text-2xl font-heading font-semibold text-slate-900 tracking-tight leading-tight">{lead.company_name}</DialogTitle>
             <DialogDescription className="text-slate-500 font-sans font-medium text-xs">
-              Assigned to <span className="text-indigo-600 font-bold">{lead.owner_id}</span> • Timestamp: {formatDateToDMY(lead.created_at || lead.Timestamp)}
+              Assigned to <span className="text-indigo-600 font-bold">{lead.owner_id}</span> • Timestamp: {formatDateToDMY(lead.timestamp || lead.Timestamp || lead['Timestamp'] || lead.created_at)}
             </DialogDescription>
           </DialogHeader>
 
@@ -882,7 +882,7 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
                                  </div>
                                  <div className="space-y-1">
                                     <span className="text-[10px] font-heading uppercase font-bold text-slate-400 tracking-tight">Timestamp</span>
-                                    <p className="text-xs font-sans font-bold text-slate-700">{formatDateToDMY(lead.created_at || lead.Timestamp)}</p>
+                                    <p className="text-xs font-sans font-bold text-slate-700">{formatDateToDMY(lead.timestamp || lead.Timestamp || lead['Timestamp'] || lead.created_at)}</p>
                                  </div>
                               </div>
                            </div>

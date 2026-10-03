@@ -11,20 +11,15 @@ export function formatDateToDMY(dateInput: any): string {
   const valStr = String(dateInput).trim();
   if (!valStr) return '';
 
-  // Already DD/MM/YYYY?
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(valStr)) {
-    return valStr;
-  }
-
-  // If DD/MM/YYYY hh:mm:ss or similar, extraction:
-  const dmyMatch = valStr.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  // Already DD/MM/YYYY or DD-MM-YYYY?
+  const dmyMatch = valStr.match(/^(\d{2})[/-](\d{2})[/-](\d{4})/);
   if (dmyMatch) {
     return `${dmyMatch[1]}/${dmyMatch[2]}/${dmyMatch[3]}`;
   }
 
   // If YYYY-MM-DD (but not full ISO string)
   if (valStr.length <= 10) {
-    const ymdMatch = valStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const ymdMatch = valStr.match(/^(\d{4})[/-](\d{2})[/-](\d{2})/);
     if (ymdMatch) {
       return `${ymdMatch[3]}/${ymdMatch[2]}/${ymdMatch[1]}`;
     }

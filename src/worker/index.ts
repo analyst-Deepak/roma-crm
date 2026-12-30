@@ -2129,7 +2129,10 @@ app.all('*', async (c) => {
   if (c.req.path.startsWith('/api/')) {
     return c.json({ error: `Route not found: ${c.req.method} ${c.req.path}` }, 404);
   }
-  return c.env.ASSETS.fetch(c.req.raw);
+  if (c.env.ASSETS) {
+    return c.env.ASSETS.fetch(c.req.raw);
+  }
+  return c.json({ status: 'ok', message: 'CRM Worker API is running' });
 });
 
 export default {

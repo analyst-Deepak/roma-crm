@@ -342,22 +342,22 @@ export default function Reports() {
 
   return (
     <>
-      <div className="space-y-6 lg:space-y-8 animate-in zoom-in-95 duration-500 pb-12 lg:pb-0">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="space-y-4 animate-in zoom-in-95 duration-500 pb-6 lg:pb-0">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl lg:text-2xl font-heading font-semibold text-slate-900 tracking-tight">Lead Reports</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-lg lg:text-xl font-heading font-semibold text-slate-900 tracking-tight">Lead Reports</h1>
             {isSyncing && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-sans font-bold uppercase tracking-wider animate-pulse">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-ping" />
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-sans font-bold uppercase tracking-wider animate-pulse">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" />
                 Syncing
               </div>
             )}
           </div>
-          <p className="text-slate-500 font-sans text-xs mt-1">Detailed statistics on lead conversion and performance.</p>
+          <p className="text-slate-500 font-sans text-[11px] mt-0.5">Detailed statistics on lead conversion and performance.</p>
         </div>
-        <div className="flex flex-row items-center gap-2 w-full sm:w-auto">
-          <div className="flex-1 sm:w-64 z-[60] relative">
+        <div className="flex flex-row items-center gap-1.5 w-full sm:w-auto">
+          <div className="flex-1 sm:w-60 z-[60] relative">
             <SearchableSelect 
               value={selectedSalesPerson} 
               onValueChange={setSelectedSalesPerson}
@@ -368,30 +368,30 @@ export default function Reports() {
           <Button 
             variant={showFilters ? "default" : "outline"}
             onClick={() => setShowFilters(!showFilters)}
-            className={`h-10 px-3 shadow-sm rounded-xl flex items-center justify-center gap-1.5 transition-all shrink-0 ${
+            className={`h-9 px-3 shadow-sm rounded-xl flex items-center justify-center gap-1.5 transition-all shrink-0 ${
               showFilters 
-                ? 'bg-indigo-50 border-indigo-300 text-indigo-600 hover:bg-indigo-100'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-600 hover:bg-emerald-100'
                 : 'bg-white border-border text-slate-500 hover:text-slate-900'
             }`}
           >
-            <Filter size={16} />
+            <Filter size={15} />
             <span className="hidden sm:inline text-xs font-semibold">Filters</span>
           </Button>
           <Button 
             variant="outline" 
             size="icon" 
-            className="bg-white border-border text-slate-600 hover:text-slate-900 shadow-sm shrink-0 h-10 w-10 rounded-xl"
+            className="bg-white border-border text-slate-600 hover:text-slate-900 shadow-sm shrink-0 h-9 w-9 rounded-xl"
             onClick={() => {
               window.dispatchEvent(new CustomEvent('crm_leads_refresh'));
             }}
             disabled={isSyncing}
             title="Manual Refresh"
           >
-            <RefreshCw size={18} className={isSyncing ? "animate-spin text-indigo-500" : ""} />
+            <RefreshCw size={16} className={isSyncing ? "animate-spin text-emerald-500" : ""} />
           </Button>
           <Button 
             onClick={() => setIsExportDialogOpen(true)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white border-0 shadow-md shadow-indigo-500/20 text-[10px] font-heading font-medium uppercase tracking-wider h-10 px-5 rounded-xl shrink-0 gap-1.5"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white border-0 shadow-md shadow-emerald-500/20 text-[10px] font-heading font-medium uppercase tracking-wider h-9 px-4 rounded-xl shrink-0 gap-1.5"
           >
             <Calendar size={14} /> Export with Date
           </Button>
@@ -399,11 +399,11 @@ export default function Reports() {
       </div>
 
       {showFilters && (
-        <div className="bg-white border border-slate-300/85 rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 animate-in slide-in-from-top-4 duration-300 shadow-sm">
-          <div className="space-y-1.5">
+        <div className="bg-white border border-slate-300/85 rounded-xl p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 animate-in slide-in-from-top-4 duration-300 shadow-sm">
+          <div className="space-y-1">
             <Label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-heading">Date Range Preset</Label>
             <Select value={datePreset} onValueChange={handlePresetChange}>
-              <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-indigo-500/20 font-sans text-xs">
+              <SelectTrigger className="bg-white border-border text-slate-900 h-9 rounded-xl shadow-sm focus:ring-emerald-500/20 font-sans text-xs">
                 <SelectValue placeholder="Select Preset" />
               </SelectTrigger>
               <SelectContent className="bg-white">
@@ -501,44 +501,34 @@ export default function Reports() {
         </div>
       )}
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
-            { label: 'Leads In Hand', value: dashboardMetrics.inHand, color: 'from-indigo-600 via-indigo-500 to-indigo-800', shadow: 'shadow-indigo-900/40', border: 'border-indigo-400/30' },
-            { label: 'Meeting Done', value: dashboardMetrics.meetingDone, color: 'from-blue-600 via-blue-500 to-blue-800', shadow: 'shadow-blue-900/40', border: 'border-blue-400/30' },
-            { label: 'Rate Shared', value: dashboardMetrics.rateShared, color: 'from-emerald-500 via-emerald-400 to-emerald-700', shadow: 'shadow-emerald-900/40', border: 'border-emerald-300/30' },
-            { label: 'Quotation Shared', value: dashboardMetrics.quotationShared, color: 'from-amber-500 via-amber-400 to-amber-700', shadow: 'shadow-amber-900/40', border: 'border-amber-300/30' },
-            { label: 'Negotiation', value: dashboardMetrics.negotiation, color: 'from-purple-600 via-purple-500 to-purple-800', shadow: 'shadow-purple-900/40', border: 'border-purple-400/30' },
-            { label: 'Order Received', value: dashboardMetrics.orderReceived, color: 'from-pink-600 via-pink-500 to-pink-800', shadow: 'shadow-pink-900/40', border: 'border-pink-400/30' }
+            { label: 'Leads In Hand', value: dashboardMetrics.inHand, bg: 'from-white to-emerald-50/70', border: 'border-emerald-200/80', accent: 'from-emerald-400 to-teal-500', sub: 'text-emerald-700', shadow: 'hover:shadow-emerald-500/10' },
+            { label: 'Meeting Done', value: dashboardMetrics.meetingDone, bg: 'from-white to-sky-50/70', border: 'border-sky-200/80', accent: 'from-sky-400 to-blue-500', sub: 'text-sky-700', shadow: 'hover:shadow-sky-500/10' },
+            { label: 'Rate Shared', value: dashboardMetrics.rateShared, bg: 'from-white to-teal-50/70', border: 'border-teal-200/80', accent: 'from-teal-400 to-cyan-500', sub: 'text-teal-700', shadow: 'hover:shadow-teal-500/10' },
+            { label: 'Quotation Shared', value: dashboardMetrics.quotationShared, bg: 'from-white to-amber-50/70', border: 'border-amber-200/80', accent: 'from-amber-400 to-orange-400', sub: 'text-amber-700', shadow: 'hover:shadow-amber-500/10' },
+            { label: 'Negotiation', value: dashboardMetrics.negotiation, bg: 'from-white to-violet-50/70', border: 'border-violet-200/80', accent: 'from-violet-400 to-purple-500', sub: 'text-violet-700', shadow: 'hover:shadow-violet-500/10' },
+            { label: 'Order Received', value: dashboardMetrics.orderReceived, bg: 'from-white to-rose-50/70', border: 'border-rose-200/80', accent: 'from-rose-400 to-pink-500', sub: 'text-rose-700', shadow: 'hover:shadow-rose-500/10' }
           ].map((stat, i) => (
-            <Card key={i} className={`relative overflow-hidden bg-gradient-to-b ${stat.color} border-t ${stat.border} border-l-0 border-r-0 border-b-0 shadow-2xl ${stat.shadow} text-white rounded-[1.5rem] group transition-all duration-300 hover:-translate-y-2 hover:shadow-3xl hover:brightness-110`} style={{ boxShadow: 'inset 0px 4px 6px rgba(255, 255, 255, 0.2), 0px 10px 15px -3px rgba(0, 0, 0, 0.3), 0px 4px 6px -2px rgba(0, 0, 0, 0.15)' }}>
-              
-              {/* Dynamic 3D lighting effects */}
-              <div className="absolute top-0 right-0 -mt-6 -mr-6 w-28 h-28 bg-white opacity-20 rounded-full blur-[24px] group-hover:opacity-30 group-hover:scale-125 transition-all duration-500"></div>
-              <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-20 h-20 bg-black opacity-20 rounded-full blur-[16px]"></div>
-              
-              {/* Subtle glass reflection line at the top */}
-              <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/60 to-transparent"></div>
-              
-              <CardContent className="p-5 flex flex-col justify-center items-center text-center relative z-10 h-full">
-                <span className="text-4xl md:text-5xl font-heading font-black mb-1 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)] tracking-tighter" style={{ textShadow: '0 4px 6px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.2)' }}>{stat.value}</span>
-                <span className="text-[10px] md:text-[11px] uppercase font-bold tracking-[0.15em] opacity-90 leading-tight drop-shadow-sm mt-1">{stat.label}</span>
+            <Card key={i} className={`relative overflow-hidden bg-gradient-to-b ${stat.bg} border ${stat.border} shadow-sm rounded-xl group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${stat.shadow}`}>
+              <div className={`h-[3px] w-full bg-gradient-to-r ${stat.accent}`} />
+              <CardContent className="px-3 py-2.5 flex flex-col justify-center items-center text-center relative z-10">
+                <span className="text-2xl md:text-3xl font-heading font-extrabold tracking-tight leading-none text-slate-900">{stat.value}</span>
+                <span className={`text-[10px] uppercase font-bold tracking-wider leading-tight mt-1.5 ${stat.sub}`}>{stat.label}</span>
               </CardContent>
-              
-              {/* 3D bottom bevel */}
-              <div className="absolute bottom-0 inset-x-0 h-2 bg-black/20 mix-blend-overlay"></div>
             </Card>
           ))}
         </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="lg:col-span-2 bg-white border-border shadow-sm">
-          <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2">
             <div>
-               <CardTitle className="text-slate-900 font-heading text-sm font-semibold uppercase tracking-wider">Employee Performance</CardTitle>
-               <CardDescription className="text-slate-500 font-sans">Total leads vs Converted deals by sales rep</CardDescription>
+               <CardTitle className="text-slate-900 font-heading text-xs font-semibold uppercase tracking-wider">Employee Performance</CardTitle>
+               <CardDescription className="text-slate-500 font-sans text-[11px]">Total leads vs Converted deals by sales rep</CardDescription>
             </div>
             <Select defaultValue="month">
-               <SelectTrigger className="w-full sm:w-32 bg-slate-50 border-border text-slate-600 h-9">
+               <SelectTrigger className="w-full sm:w-28 bg-slate-50 border-border text-slate-600 h-8 text-xs">
                   <SelectValue />
                </SelectTrigger>
                <SelectContent className="bg-white">
@@ -548,7 +538,7 @@ export default function Reports() {
                </SelectContent>
             </Select>
           </CardHeader>
-          <CardContent className="h-80 sm:h-96">
+          <CardContent className="h-60 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={leadStats} layout="vertical" margin={{ left: -10, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
@@ -557,20 +547,20 @@ export default function Reports() {
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#fff', border: '1px solid #1e293b', borderRadius: '8px', fontSize: '12px', fontWeight: 'bold' }}
                 />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
-                <Bar dataKey="leads" name="Total Leads" fill="#6366f1" radius={[0, 4, 4, 0]} barSize={20} />
-                <Bar dataKey="conversions" name="Conversions" fill="#10b981" radius={[0, 4, 4, 0]} barSize={20} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                <Bar dataKey="leads" name="Total Leads" fill="#059669" radius={[0, 4, 4, 0]} barSize={16} />
+                <Bar dataKey="conversions" name="Conversions" fill="#0d9488" radius={[0, 4, 4, 0]} barSize={16} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
             <Card className="bg-white border-border shadow-sm">
-              <CardHeader>
-                 <CardTitle className="text-slate-900 font-heading text-sm font-semibold uppercase tracking-wider">Quick Summary</CardTitle>
+              <CardHeader className="pb-2">
+                 <CardTitle className="text-slate-900 font-heading text-xs font-semibold uppercase tracking-wider">Quick Summary</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4 pt-0">
+              <CardContent className="space-y-2.5 pt-0">
                  {[
                    { 
                      label: 'Avg. Conversion Rate', 
@@ -582,43 +572,43 @@ export default function Reports() {
                      label: 'Total Lead Value', 
                      value: `₹${leadStats.reduce((acc, curr) => acc + curr.value, 0).toLocaleString()}`, 
                      change: 'Net', 
-                     color: 'indigo' 
+                     color: 'teal' 
                    },
                    { 
                      label: 'Best Performer', 
                      value: leadStats[0]?.name || 'N/A', 
                      change: 'Top', 
-                     color: 'purple',
+                     color: 'amber',
                      isPerformer: true
                    },
                  ].map((item: any, i) => (
-                    <div key={i} className="p-4 rounded-xl bg-slate-50/50 border border-slate-100 flex items-center justify-between">
+                    <div key={i} className="p-2.5 rounded-xl bg-slate-50/50 border border-slate-100 flex items-center justify-between">
                        <div>
-                          <p className="text-[10px] font-heading uppercase font-bold text-slate-400 tracking-wider whitespace-nowrap mb-1">{item.label}</p>
-                          <div className="flex items-center gap-3">
+                          <p className="text-[10px] font-heading uppercase font-bold text-slate-400 tracking-wider whitespace-nowrap mb-0.5">{item.label}</p>
+                          <div className="flex items-center gap-2.5">
                             {item.isPerformer && item.value !== 'N/A' && (
-                              <Avatar className="w-10 h-10 ring-2 ring-purple-500/20 shadow-sm">
+                              <Avatar className="w-8 h-8 ring-2 ring-emerald-500/20 shadow-sm">
                                 <AvatarImage src={getEmbeddableUrl(avatars[item.value.toLowerCase().trim()])} referrerPolicy="no-referrer" />
-                                <AvatarFallback className="bg-purple-100 text-purple-700 font-bold text-sm">{item.value.charAt(0)}</AvatarFallback>
+                                <AvatarFallback className="bg-emerald-100 text-emerald-700 font-bold text-xs">{item.value.charAt(0)}</AvatarFallback>
                               </Avatar>
                             )}
-                            <p className="text-lg font-sans font-semibold text-slate-900">{item.value}</p>
+                            <p className="text-base font-sans font-semibold text-slate-900">{item.value}</p>
                           </div>
                        </div>
-                       <Badge className={`bg-white border text-${item.color}-500 border-${item.color}-500/20 text-[10px] font-heading font-medium`}>{item.change}</Badge>
+                       <Badge className={`bg-white border text-${item.color}-600 border-${item.color}-500/20 text-[10px] font-heading font-medium`}>{item.change}</Badge>
                     </div>
                  ))}
               </CardContent>
            </Card>
 
-           <Card className="bg-gradient-to-br from-indigo-500 to-purple-600 border-none shadow-lg text-white">
-              <CardHeader>
-                <CardTitle className="text-white flex items-center gap-2 font-heading text-sm font-semibold uppercase tracking-wider">
-                   <Share2 size={16} /> Insights
+           <Card className="bg-gradient-to-br from-emerald-600 to-teal-700 border-none shadow-md text-white">
+              <CardHeader className="pb-1.5">
+                <CardTitle className="text-white flex items-center gap-2 font-heading text-xs font-semibold uppercase tracking-wider">
+                   <Share2 size={14} /> Insights
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                 <p className="text-sm text-indigo-50 leading-relaxed font-sans font-medium">
+                 <p className="text-xs text-emerald-50 leading-relaxed font-sans font-medium">
                     {leadStats.length > 0 
                       ? `${leadStats[0]?.name} is currently leads with ${leadStats[0]?.leads} prospects. Focus on following up with technical discussions to move them to the next stage.`
                       : 'Add more lead data to generate automated performance insights and conversion recommendations.'}
@@ -629,42 +619,42 @@ export default function Reports() {
       </div>
 
       <Card className="bg-white border-border shadow-sm overflow-hidden">
-        <CardHeader>
-           <CardTitle className="text-slate-900 font-heading text-sm font-semibold uppercase tracking-wider flex items-center gap-2">
-              <TableIcon size={18} className="text-indigo-500" /> Tabular Performance Report
+        <CardHeader className="py-3">
+           <CardTitle className="text-slate-900 font-heading text-xs font-semibold uppercase tracking-wider flex items-center gap-2">
+              <TableIcon size={16} className="text-emerald-600" /> Tabular Performance Report
            </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
+              <table className="w-full text-xs text-left">
                 <thead className="bg-slate-50 text-slate-400 font-heading uppercase text-[10px] font-bold tracking-widest border-y border-slate-100">
                    <tr>
-                      <th className="px-6 py-4">Sales Representative</th>
-                      <th className="px-6 py-4">Leads</th>
-                      <th className="px-6 py-4">Won</th>
-                      <th className="px-6 py-4">Lead Value</th>
-                      <th className="px-6 py-4">Rate</th>
+                      <th className="px-4 py-2.5">Sales Representative</th>
+                      <th className="px-4 py-2.5">Leads</th>
+                      <th className="px-4 py-2.5">Won</th>
+                      <th className="px-4 py-2.5">Lead Value</th>
+                      <th className="px-4 py-2.5">Rate</th>
                    </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                    {leadStats.map((row, i) => (
                      <tr key={i} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="px-6 py-4">
-                           <div className="flex items-center gap-3">
-                              <Avatar className="w-8 h-8">
+                        <td className="px-4 py-2.5">
+                           <div className="flex items-center gap-2.5">
+                              <Avatar className="w-7 h-7">
                                 <AvatarImage src={getEmbeddableUrl(avatars[row.name.toLowerCase().trim()])} referrerPolicy="no-referrer" />
-                                <AvatarFallback className="bg-indigo-100 text-indigo-700 text-xs font-bold">{row.name.charAt(0)}</AvatarFallback>
+                                <AvatarFallback className="bg-emerald-100 text-emerald-700 text-[10px] font-bold">{row.name.charAt(0)}</AvatarFallback>
                               </Avatar>
                               <span className="font-sans font-semibold text-slate-900">{row.name}</span>
                            </div>
                         </td>
-                        <td className="px-6 py-4 text-slate-600 font-sans">{row.leads}</td>
-                        <td className="px-6 py-4 text-slate-600 font-sans">{row.conversions}</td>
-                        <td className="px-6 py-4 font-sans font-bold text-indigo-600">₹{row.value.toLocaleString()}</td>
-                        <td className="px-6 py-4">
-                           <div className="flex items-center gap-3">
+                        <td className="px-4 py-2.5 text-slate-600 font-sans">{row.leads}</td>
+                        <td className="px-4 py-2.5 text-slate-600 font-sans">{row.conversions}</td>
+                        <td className="px-4 py-2.5 font-sans font-bold text-emerald-600">₹{row.value.toLocaleString()}</td>
+                        <td className="px-4 py-2.5">
+                           <div className="flex items-center gap-2.5">
                               <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden min-w-[60px]">
-                                 <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${(row.conversions/row.leads)*100 || 0}%` }} />
+                                 <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${(row.conversions/row.leads)*100 || 0}%` }} />
                               </div>
                               <span className="text-[10px] font-sans font-bold text-slate-500">{Math.round((row.conversions/row.leads)*100) || 0}%</span>
                            </div>
@@ -673,7 +663,7 @@ export default function Reports() {
                    ))}
                    {leadStats.length === 0 && (
                      <tr>
-                        <td colSpan={5} className="px-6 py-12 text-center text-slate-400 font-medium italic">
+                        <td colSpan={5} className="px-4 py-6 text-center text-slate-400 font-medium italic">
                            No performance data available yet.
                         </td>
                      </tr>

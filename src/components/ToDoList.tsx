@@ -241,47 +241,47 @@ export default function ToDoList() {
   const isAdminOrCrm = user?.role === 'ADMIN' || user?.role === 'CRM';
 
   return (
-    <div className="p-0 md:p-8 max-w-7xl mx-auto space-y-6 md:space-y-8 text-slate-100">
+    <div className="p-0 md:p-3 max-w-7xl mx-auto space-y-3 text-slate-100">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-r from-indigo-900 via-slate-900 to-purple-900 border border-slate-800 p-4 md:p-8 shadow-2xl">
-        <div className="absolute top-0 right-0 -mt-4 -mr-4 w-56 h-56 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-56 h-56 rounded-full bg-purple-500/10 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#041210] via-slate-900 to-emerald-950 border border-emerald-900/40 px-4 py-3 shadow-lg">
+        <div className="absolute top-0 right-0 -mt-4 -mr-4 w-40 h-40 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-40 h-40 rounded-full bg-teal-500/10 blur-2xl pointer-events-none" />
         
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold uppercase tracking-wider">
-              <Sparkles size={12} />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-semibold uppercase tracking-wider">
+              <Sparkles size={10} />
               Daily Planning System
             </div>
-            <h1 className="text-2xl md:text-4xl font-heading font-black tracking-tight text-white uppercase">
+            <h1 className="text-lg md:text-xl font-heading font-black tracking-tight text-white uppercase">
               Sales To-Do List
             </h1>
-            <p className="text-slate-400 text-xs md:text-sm max-w-xl">
-              Morning plan set karo aur evening me completed task mark karke sheet sync karo. Maintain your daily schedule seamlessly.
+            <p className="text-slate-400 text-[11px] md:text-xs max-w-xl">
+              Morning plan set karo aur evening me completed task mark karke sheet sync karo.
             </p>
           </div>
-          <div className="flex items-center gap-3 bg-slate-900/60 backdrop-blur-md border border-slate-800 p-3 md:p-4 rounded-xl md:rounded-2xl">
-            <div className="w-10 h-10 md:w-12 md:h-12 rounded-lg md:rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-heading font-bold text-lg md:text-xl shadow-lg">
+          <div className="flex items-center gap-2.5 bg-slate-900/70 backdrop-blur-md border border-slate-800 px-3 py-2 rounded-xl shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center text-white font-heading font-bold text-sm shadow">
               {user?.name?.charAt(0)}
             </div>
             <div>
-              <div className="text-[10px] md:text-xs text-slate-400 font-medium">Logged in as</div>
-              <div className="text-xs md:text-sm font-semibold text-white">{user?.name}</div>
-              <div className="text-[9px] md:text-[10px] text-indigo-400 font-bold uppercase tracking-wider mt-0.5">{user?.role}</div>
+              <div className="text-[10px] text-slate-400 font-medium leading-none">Logged in as</div>
+              <div className="text-xs font-semibold text-white leading-tight mt-0.5">{user?.name}</div>
+              <div className="text-[9px] text-emerald-400 font-bold uppercase tracking-wider leading-none mt-0.5">{user?.role}</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-3">
         {/* Filters Bar & Add Button */}
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Filter size={16} className="text-indigo-400" />
-            <span className="text-sm font-bold text-slate-200">Filters</span>
+        <div className="bg-slate-900 border border-slate-800 px-3.5 py-2.5 rounded-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5">
+            <Filter size={14} className="text-emerald-400" />
+            <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">Filters</span>
           </div>
 
-          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-4 w-full md:w-auto">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 w-full md:w-auto">
             {/* Date Filter */}
             <div className="flex items-center justify-between sm:justify-start gap-2">
               <span className="text-xs text-slate-400">Date:</span>
@@ -330,29 +330,29 @@ export default function ToDoList() {
                 setSelectedDateFilter('');
                 setStatusFilter('Completed');
               }}
-              className="bg-slate-900 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 h-9 px-3 rounded-lg flex-1 sm:flex-none text-xs font-semibold"
+              className="bg-slate-900 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-2.5 rounded-lg flex-1 sm:flex-none text-xs font-semibold"
             >
-              <Clock size={14} className="mr-1.5" />
+              <Clock size={13} className="mr-1" />
               History
             </Button>
 
             {/* Add Task Dialog Button */}
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-lg h-9 font-bold shadow-lg w-full sm:w-auto ml-0 sm:ml-auto md:ml-2 px-4 mt-2 sm:mt-0">
-                  <Plus size={16} className="mr-1.5" />
+                <Button className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg h-8 text-xs font-bold shadow w-full sm:w-auto ml-0 sm:ml-auto md:ml-1 px-3 mt-1 sm:mt-0">
+                  <Plus size={14} className="mr-1" />
                   Add Task
                 </Button>
               </DialogTrigger>
               <DialogContent className="bg-slate-900 border-slate-800 text-slate-100 sm:max-w-[425px]">
                 <DialogHeader>
                   <DialogTitle className="text-xl font-heading text-white flex items-center gap-2">
-                    <PlusCircle size={20} className="text-indigo-400" />
+                    <PlusCircle size={18} className="text-emerald-400" />
                     Task/Plan Assignment
                   </DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleCreateTodo} className="space-y-4 mt-4">
-                  <div className="space-y-2">
+                <form onSubmit={handleCreateTodo} className="space-y-3 mt-2">
+                  <div className="space-y-1.5">
                     <Label htmlFor="task-date" className="text-slate-300 text-xs font-semibold">Date</Label>
                     <div className="relative">
                       <Input 
@@ -360,13 +360,13 @@ export default function ToDoList() {
                         type="date"
                         value={taskDate}
                         onChange={(e) => setTaskDate(e.target.value)}
-                        className="bg-slate-950 border-slate-800 text-white rounded-xl focus:ring-indigo-500 focus:border-indigo-500 pl-10 [color-scheme:dark]"
+                        className="bg-slate-950 border-slate-800 text-white rounded-xl focus:ring-emerald-500 focus:border-emerald-500 pl-10 h-9 text-xs [color-scheme:dark]"
                       />
-                      <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+                      <Calendar size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
                     </div>
                   </div>
 
-                  <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
                     <Label className="text-slate-300 text-xs font-semibold">Task(s) / Plan</Label>
                     {newPlans.map((plan, index) => (
                       <div key={index} className="flex gap-2">
@@ -379,7 +379,7 @@ export default function ToDoList() {
                             updated[index] = e.target.value;
                             setNewPlans(updated);
                           }}
-                          className="bg-slate-950 border-slate-800 text-white rounded-xl focus:ring-indigo-500 focus:border-indigo-500 resize-none flex-1"
+                          className="bg-slate-950 border-slate-800 text-white text-xs rounded-xl focus:ring-emerald-500 focus:border-emerald-500 resize-none flex-1"
                         />
                         {newPlans.length > 1 && (
                           <Button 
@@ -398,7 +398,7 @@ export default function ToDoList() {
                       type="button" 
                       variant="outline" 
                       onClick={() => setNewPlans([...newPlans, ''])} 
-                      className="w-full border-dashed border-slate-700 bg-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800 h-10 rounded-xl text-xs font-medium"
+                      className="w-full border-dashed border-slate-700 bg-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800 h-9 rounded-xl text-xs font-medium"
                     >
                       <Plus size={14} className="mr-1.5" /> ADD ANOTHER TASK
                     </Button>
@@ -407,7 +407,7 @@ export default function ToDoList() {
                   <Button 
                     type="submit" 
                     disabled={loading}
-                    className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-xl py-6 font-heading font-bold shadow-lg mt-4"
+                    className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl py-5 font-heading font-bold shadow-lg mt-2 text-xs"
                   >
                     {loading ? 'ASSIGNING...' : 'ASSIGN TASK/PLAN'}
                   </Button>
@@ -418,17 +418,17 @@ export default function ToDoList() {
         </div>
 
         {/* Tasks Table */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
           {loading && todos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="w-8 h-8 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin mb-4" />
-              <span className="text-slate-400 text-sm">Syncing tasks with Google Sheets...</span>
+            <div className="flex flex-col items-center justify-center py-8">
+              <div className="w-7 h-7 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin mb-3" />
+              <span className="text-slate-400 text-xs">Syncing tasks...</span>
             </div>
           ) : filteredTodos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center px-6">
-              <ClipboardList size={48} className="text-slate-600 mb-4" />
-              <h3 className="text-lg font-bold text-slate-300">No Tasks Found</h3>
-              <p className="text-slate-500 text-sm max-w-sm mt-1">
+            <div className="flex flex-col items-center justify-center py-10 text-center px-6">
+              <ClipboardList size={36} className="text-slate-600 mb-2.5" />
+              <h3 className="text-sm font-bold text-slate-300">No Tasks Found</h3>
+              <p className="text-slate-500 text-xs max-w-sm mt-1">
                 Click on "Add Task" to create a new task/plan or adjust your filters.
               </p>
             </div>
@@ -436,16 +436,16 @@ export default function ToDoList() {
             <div>
               {/* Desktop Table View */}
               <div className="overflow-x-auto hidden md:block">
-                <table className="w-full text-left border-collapse text-sm">
+                <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-800/50 border-b border-slate-800 text-slate-300 font-heading uppercase text-xs tracking-wider">
-                      <th className="p-4 font-semibold whitespace-nowrap">Date</th>
-                      {isAdminOrCrm && <th className="p-4 font-semibold whitespace-nowrap">Sales Person</th>}
-                      {isAdminOrCrm && <th className="p-4 font-semibold whitespace-nowrap">Created At</th>}
-                      {isAdminOrCrm && <th className="p-4 font-semibold whitespace-nowrap">Updated At</th>}
-                      <th className="p-4 font-semibold min-w-[250px]">Task/Plan</th>
-                      <th className="p-4 font-semibold whitespace-nowrap">Status</th>
-                      <th className="p-4 font-semibold min-w-[200px]">Action / Remarks</th>
+                    <tr className="bg-slate-800/50 border-b border-slate-800 text-slate-300 font-heading uppercase text-[11px] tracking-wider">
+                      <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Date</th>
+                      {isAdminOrCrm && <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Sales Person</th>}
+                      {isAdminOrCrm && <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Created At</th>}
+                      {isAdminOrCrm && <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Updated At</th>}
+                      <th className="px-3 py-2.5 font-semibold min-w-[220px]">Task/Plan</th>
+                      <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Status</th>
+                      <th className="px-3 py-2.5 font-semibold min-w-[180px]">Action / Remarks</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/50">
@@ -455,35 +455,35 @@ export default function ToDoList() {
 
                       return (
                         <tr key={todo.id} className="hover:bg-slate-800/20 transition-colors">
-                          <td className="p-4 whitespace-nowrap text-slate-300 align-top">
+                          <td className="px-3 py-2.5 whitespace-nowrap text-slate-300 align-top">
                             <div className="flex items-center gap-1.5 text-xs font-medium">
-                              <Calendar size={14} className="text-indigo-400" />
+                              <Calendar size={13} className="text-emerald-400" />
                               {formatDisplayDate(todo.date)}
                             </div>
                           </td>
                           
                           {isAdminOrCrm && (
                             <>
-                              <td className="p-4 whitespace-nowrap align-top">
-                                <div className="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-950 px-2.5 py-1 rounded-md border border-slate-800 w-fit">
-                                  <User size={12} className="text-slate-500" />
+                              <td className="px-3 py-2.5 whitespace-nowrap align-top">
+                                <div className="flex items-center gap-1 text-[11px] text-slate-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800 w-fit">
+                                  <User size={11} className="text-slate-500" />
                                   <span className="font-semibold">{todo.sales_person_name}</span>
                                 </div>
                               </td>
-                              <td className="p-4 whitespace-nowrap align-top text-xs text-slate-400">
+                              <td className="px-3 py-2.5 whitespace-nowrap align-top text-[11px] text-slate-400">
                                 {formatDisplayDate(todo.created_at)}
                               </td>
-                              <td className="p-4 whitespace-nowrap align-top text-xs text-slate-400">
+                              <td className="px-3 py-2.5 whitespace-nowrap align-top text-[11px] text-slate-400">
                                 {formatDisplayDate(todo.updated_at)}
                               </td>
                             </>
                           )}
 
-                          <td className="p-4 text-slate-200 align-top">
-                            <p className="whitespace-pre-wrap text-sm leading-relaxed">{todo.task_plan}</p>
+                          <td className="px-3 py-2.5 text-slate-200 align-top">
+                            <p className="whitespace-pre-wrap text-xs leading-relaxed">{todo.task_plan}</p>
                           </td>
 
-                          <td className="p-4 whitespace-nowrap align-top">
+                          <td className="px-3 py-2.5 whitespace-nowrap align-top">
                             <Badge className={
                               isPending 
                                 ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' 
@@ -501,10 +501,10 @@ export default function ToDoList() {
                             </Badge>
                           </td>
 
-                          <td className="p-4 align-top">
+                          <td className="px-3 py-2.5 align-top">
                             {!isPending && todo.remarks ? (
-                              <div className="bg-slate-950/60 border border-slate-800 rounded-lg p-2.5">
-                                <div className="text-[10px] text-slate-500 uppercase tracking-wider font-bold flex items-center gap-1 mb-1">
+                              <div className="bg-slate-950/60 border border-slate-800 rounded-lg p-2">
+                                <div className="text-[10px] text-slate-500 uppercase tracking-wider font-bold flex items-center gap-1 mb-0.5">
                                   <MessageSquare size={10} className="text-emerald-500" />
                                   Evening Remarks
                                 </div>
@@ -517,9 +517,9 @@ export default function ToDoList() {
                                   setEveningRemarks('');
                                   setEveningImage(null);
                                 }}
-                                className="bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white rounded-lg h-8 text-xs px-3 w-full sm:w-auto transition-all duration-200"
+                                className="bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white rounded-lg h-7 text-[11px] px-2.5 w-full sm:w-auto transition-all duration-200"
                               >
-                                <Check size={14} className="mr-1.5" />
+                                <Check size={13} className="mr-1" />
                                 MARK AS DONE
                               </Button>
                             ) : isPending && isCompleting ? (
@@ -587,7 +587,7 @@ export default function ToDoList() {
                     <div key={todo.id} className="p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                          <Calendar size={14} className="text-indigo-400" />
+                          <Calendar size={13} className="text-emerald-400" />
                           {formatDisplayDate(todo.date)}
                         </div>
                         <Badge className={
@@ -640,7 +640,7 @@ export default function ToDoList() {
                                 setEveningRemarks('');
                                 setEveningImage(null);
                               }}
-                              className="bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white rounded-lg h-9 text-xs px-3 w-full transition-all duration-200"
+                              className="bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white rounded-lg h-8 text-xs px-3 w-full transition-all duration-200"
                             >
                               <Check size={14} className="mr-1.5" />
                               MARK AS DONE

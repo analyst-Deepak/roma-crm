@@ -4046,6 +4046,35 @@ var normalizePipelineStage = (value) => {
   ]);
   return allowedStages.has(stage) ? stage : "COLD";
 };
+var formatDMY = (d = /* @__PURE__ */ new Date()) => {
+  return d.toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata" });
+};
+var parseToDMY = (val) => {
+  if (!val) return "";
+  if (typeof val !== "string") {
+    if (val instanceof Date) return formatDMY(val);
+    val = String(val);
+  }
+  val = val.trim();
+  if (!val) return "";
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(val)) {
+    return val;
+  }
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val)) {
+    const parts = val.split("/");
+    return `${parts[0].padStart(2, "0")}/${parts[1].padStart(2, "0")}/${parts[2]}`;
+  }
+  const d = new Date(val);
+  if (!isNaN(d.getTime())) {
+    return d.toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata" });
+  }
+  return val;
+};
+var addDaysToDMY = (days, base = /* @__PURE__ */ new Date()) => {
+  const d = new Date(base);
+  d.setDate(d.getDate() + days);
+  return formatDMY(d);
+};
 var authMiddleware = async (c, next) => {
   const authHeader = c.req.header("Authorization");
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -4153,10 +4182,26 @@ app.post("/api/users/profile", authMiddleware, async (c) => {
     return c.json({ error: err.message }, 500);
   }
 });
+var cachedLeads = null;
+var cachedLeadsTimestamp = 0;
+var LEADS_CACHE_TTL = 3 * 60 * 1e3;
+var cachedAvatars = null;
+var cachedAvatarsTimestamp = 0;
+var cachedMasterData = null;
+var cachedMasterTimestamp = 0;
+var MASTER_CACHE_TTL = 30 * 60 * 1e3;
 app.get("/api/users/avatars", authMiddleware, async (c) => {
   try {
+    const now = Date.now();
+    if (cachedAvatars && now - cachedAvatarsTimestamp < MASTER_CACHE_TTL) {
+      c.header("Cache-Control", "private, max-age=600");
+      return c.json(cachedAvatars);
+    }
     const { results } = await c.env.DB.prepare("SELECT name, profile_url FROM Login").all();
-    return c.json(results);
+    cachedAvatars = results || [];
+    cachedAvatarsTimestamp = now;
+    c.header("Cache-Control", "private, max-age=600");
+    return c.json(cachedAvatars);
   } catch (err) {
     return c.json({ error: err.message }, 500);
   }
@@ -4165,32 +4210,58 @@ app.get("/api/leads", authMiddleware, async (c) => {
   try {
     const user = c.get("user");
     const { role, id, name } = user;
-    let query = "SELECT * FROM NEW_FMS WHERE is_deleted = 0 ORDER BY created_at DESC";
-    const { results: allLeads } = await c.env.DB.prepare(query).all();
-    const mappedLeads = allLeads.map((l) => ({
-      ...l,
-      company_name: l.party_name,
-      contact_person: l.person_name,
-      mobile: l.mobile_no,
-      email: l.gmail_id,
-      status: l.stage,
-      "Party Name": l.party_name,
-      "Person Name": l.person_name,
-      "Mobile No. ": l.mobile_no,
-      "Gmail ID": l.gmail_id,
-      "Source": l.source,
-      "District": l.district,
-      "Follow Up date": l.followup_date,
-      "MCBs. (KIT) URl": l.mcb_kit_url,
-      "Last Remarks": l.last_remarks
-    }));
-    if (role === "ADMIN") {
-      return c.json(mappedLeads);
+    const forceRefresh = c.req.query("force") === "true";
+    const now = Date.now();
+    let leads;
+    if (!forceRefresh && cachedLeads && now - cachedLeadsTimestamp < LEADS_CACHE_TTL) {
+      leads = cachedLeads;
+    } else {
+      let query = "SELECT * FROM NEW_FMS WHERE (is_deleted = 0 OR is_deleted IS NULL) ORDER BY rowid DESC";
+      const { results: allLeads } = await c.env.DB.prepare(query).all();
+      leads = allLeads || [];
+      for (let i = 0; i < leads.length; i++) {
+        const l = leads[i];
+        l.company_name = l.party_name;
+        l.contact_person = l.person_name;
+        l.mobile = l.mobile_no;
+        l.email = l.gmail_id;
+        l.status = l.stage;
+        l.sales_person_name = l.sales_person_name || l.owner_id || "";
+        l.sales_person = l.sales_person_name || l.owner_id || "";
+        l["Sales Person Name"] = l.sales_person_name || l.owner_id || "";
+        l["Party Name"] = l.party_name;
+        l["Person Name"] = l.person_name;
+        l["Mobile No. "] = l.mobile_no;
+        l["Gmail ID"] = l.gmail_id;
+        l["Source"] = l.source;
+        l["District"] = l.district;
+        l["Follow Up date"] = l.followup_date;
+        l["MCBs. (KIT) URl"] = l.mcb_kit_url;
+        l["Last Remarks"] = l.last_remarks;
+        l.timestamp = l.timestamp || l.Timestamp || "";
+        l.Timestamp = l.timestamp || l.Timestamp || "";
+        l.mcb_requirement = l.mcb_requirement_url || "";
+        l.kit_details = l.kit_url || "";
+        l.meeting_number = l.meeting_contact_number || "";
+        l.meeting_url = l.picture_of_meeting_url || "";
+        l.tech_kit_url = l.tech_kit_attachment_url || "";
+      }
+      cachedLeads = leads;
+      cachedLeadsTimestamp = now;
+    }
+    c.header("Cache-Control", "private, no-cache");
+    const etag = `"${cachedLeadsTimestamp}-${role === "ADMIN" || role === "CRM" ? "all" : id}"`;
+    c.header("ETag", etag);
+    if (c.req.header("if-none-match") === etag && !forceRefresh) {
+      return c.body(null, 304);
+    }
+    if (role === "ADMIN" || role === "CRM") {
+      return c.json(leads);
     }
     const { subIds, subNames } = await getSubordinates(c.env.DB, id, name);
-    const userId = id.toLowerCase();
-    const userName = name.toLowerCase();
-    const filtered = mappedLeads.filter((l) => {
+    const userId = (id || "").toLowerCase();
+    const userName = (name || "").toLowerCase();
+    const filtered = leads.filter((l) => {
       const isOwner = (l.owner_id || "").toLowerCase() === userId;
       const isNamedSales = (l.sales_person_name || "").toLowerCase() === userName;
       const isEntryCreator = (l.entry_by_id || "").toLowerCase() === userId;
@@ -4232,7 +4303,7 @@ var handleCreateLead = async (c) => {
       }
     }
     const now = /* @__PURE__ */ new Date();
-    const currentTimestamp = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
+    const currentTimestamp = formatDMY(now);
     const partyName = leadData["Party Name"] || leadData.party_name || leadData.company_name || "";
     const personName = leadData["Person Name"] || leadData.person_name || leadData.contact_person || "";
     const mobile = leadData["Mobile No. "] || leadData["Mobile No."] || leadData.mobile_no || leadData.mobile || "";
@@ -4245,17 +4316,19 @@ var handleCreateLead = async (c) => {
     const stage = normalizePipelineStage(leadData["Pramoted To"] || leadData["Stage"] || leadData.stage || leadData.status || "COLD");
     const salesPerson = leadData["Sales Person Name"] || leadData.sales_person_name || "";
     const ownerId = salesPerson || "SYSTEM_FMS";
-    const followupDate = leadData["Follow Up date"] || leadData.follow_up_date || leadData.followup_date || "";
-    const leadStartDate = leadData["Lead Start date"] || leadData.lead_start_date || "";
+    const followupDate = parseToDMY(leadData["Follow Up date"] || leadData.follow_up_date || leadData.followup_date || "");
+    const leadStartDate = parseToDMY(leadData["Lead Start date"] || leadData.lead_start_date || "");
     const gstNumber = leadData["Gst Number"] || leadData.gst_number || "";
     const mcbKitUrl = leadData["MCBs. (KIT) URl"] || leadData.mcb_kit_url || "";
     const lastRemarks = leadData["Last Remarks"] || leadData.last_remarks || "";
+    const leadPlannedDate = parseToDMY(followupDate || leadData.lead_planned_date || (stage === "LEAD" ? formatDMY(now) : ""));
     await c.env.DB.prepare(`
       INSERT INTO NEW_FMS (
         timestamp, id, party_name, person_name, mobile_no, gmail_id, address, state, district,
         source, designation, stage, sales_person_name, owner_id, entry_by_id,
-        followup_date, lead_start_date, gst_number, mcb_kit_url, last_remarks
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        followup_date, lead_start_date, gst_number, mcb_kit_url, last_remarks, lead_planned_date,
+        is_deleted, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, datetime('now', 'localtime'), datetime('now', 'localtime'))
     `).bind(
       currentTimestamp,
       leadId,
@@ -4276,9 +4349,40 @@ var handleCreateLead = async (c) => {
       leadStartDate,
       gstNumber,
       mcbKitUrl,
-      lastRemarks
+      lastRemarks,
+      leadPlannedDate
     ).run();
-    return c.json({ ...leadData, id: leadId, Id: leadId }, 201);
+    const newLeadObj = {
+      ...leadData,
+      id: leadId,
+      Id: leadId,
+      party_name: partyName,
+      company_name: partyName,
+      person_name: personName,
+      contact_person: personName,
+      mobile_no: mobile,
+      mobile,
+      gmail_id: email,
+      email,
+      address,
+      state,
+      district,
+      source,
+      stage,
+      status: stage,
+      sales_person_name: salesPerson,
+      owner_id: ownerId,
+      followup_date: followupDate,
+      lead_planned_date: leadPlannedDate,
+      timestamp: currentTimestamp,
+      Timestamp: currentTimestamp,
+      created_at: (/* @__PURE__ */ new Date()).toISOString(),
+      updated_at: (/* @__PURE__ */ new Date()).toISOString(),
+      is_deleted: 0
+    };
+    cachedLeads = null;
+    cachedLeadsTimestamp = 0;
+    return c.json(newLeadObj, 201);
   } catch (err) {
     return c.json({ error: err.message }, 500);
   }
@@ -4297,6 +4401,100 @@ app.patch("/api/leads/:id", authMiddleware, async (c) => {
     if (updateData.owner_id && user.role !== "ADMIN" && existing.owner_id !== updateData.owner_id) {
       return c.json({ error: "Only admins can reassign leads." }, 403);
     }
+    const now = /* @__PURE__ */ new Date();
+    const todayFormatted = formatDMY(now);
+    const nextPlannedFormatted = addDaysToDMY(2, now);
+    const stagesSeq = [
+      "LEAD",
+      "MEETING",
+      "SAMPLE",
+      "TECHNICAL_DISCUSSION",
+      "NEGOTIATION",
+      "ORDER",
+      "CLOSED"
+    ];
+    const targetStage = updateData.status ? normalizePipelineStage(updateData.status) : updateData.stage ? normalizePipelineStage(updateData.stage) : void 0;
+    if (targetStage) {
+      const targetIndex = stagesSeq.indexOf(targetStage);
+      if (targetStage === "LEAD") {
+        if (!existing.lead_planned_date && !updateData.lead_planned_date) {
+          updateData.lead_planned_date = todayFormatted;
+        }
+      }
+      if (targetIndex > stagesSeq.indexOf("LEAD")) {
+        if (!existing.lead_planned_date && !updateData.lead_planned_date) {
+          updateData.lead_planned_date = todayFormatted;
+        }
+        if (!existing.lead_actual_date && !updateData.lead_actual_date && updateData.custom_status !== "Reschedule" && updateData.lead_status !== "Reschedule") {
+          updateData.lead_actual_date = todayFormatted;
+        }
+      }
+      if (targetIndex > stagesSeq.indexOf("MEETING")) {
+        if (!existing.meeting_planned_date && !updateData.meeting_planned_date) {
+          updateData.meeting_planned_date = updateData.meeting_followup_date || todayFormatted;
+        }
+        if (!existing.meeting_actual_date && !updateData.meeting_actual_date && updateData.meeting_status !== "Reschedule") {
+          updateData.meeting_actual_date = todayFormatted;
+        }
+      }
+      if (targetIndex > stagesSeq.indexOf("SAMPLE")) {
+        if (!existing.sample_planned_date && !updateData.sample_planned_date) {
+          updateData.sample_planned_date = todayFormatted;
+        }
+        if (!existing.sample_actual_date && !updateData.sample_actual_date && updateData.sample_status !== "Reschedule") {
+          updateData.sample_actual_date = todayFormatted;
+        }
+      }
+      if (targetIndex > stagesSeq.indexOf("TECHNICAL_DISCUSSION")) {
+        if (!existing.tech_planned_date && !updateData.tech_planned_date) {
+          updateData.tech_planned_date = todayFormatted;
+        }
+        if (!existing.tech_actual_date && !updateData.tech_actual_date && updateData.tech_status !== "Reschedule") {
+          updateData.tech_actual_date = todayFormatted;
+        }
+      }
+      if (targetIndex > stagesSeq.indexOf("NEGOTIATION")) {
+        if (!existing.negotiation_planned_date && !updateData.negotiation_planned_date) {
+          updateData.negotiation_planned_date = todayFormatted;
+        }
+        if (!existing.negotiation_actual_date && !updateData.negotiation_actual_date && updateData.negotiation_status !== "Reschedule") {
+          updateData.negotiation_actual_date = todayFormatted;
+        }
+      }
+      if (targetIndex > stagesSeq.indexOf("ORDER") || targetStage === "ORDER" && (updateData.order_status === "Recieved" || updateData.order_status === "Received")) {
+        if (!existing.order_planned_date && !updateData.order_planned_date) {
+          updateData.order_planned_date = todayFormatted;
+        }
+        if (!existing.order_actual_date && !updateData.order_actual_date && updateData.order_status !== "Reschedule") {
+          updateData.order_actual_date = todayFormatted;
+        }
+      }
+      if (targetStage === "MEETING") {
+        if (!existing.meeting_planned_date && !updateData.meeting_planned_date) {
+          updateData.meeting_planned_date = updateData.meeting_followup_date || nextPlannedFormatted;
+        }
+      } else if (targetStage === "SAMPLE") {
+        if (!existing.sample_planned_date && !updateData.sample_planned_date) {
+          updateData.sample_planned_date = nextPlannedFormatted;
+        }
+      } else if (targetStage === "TECHNICAL_DISCUSSION") {
+        if (!existing.tech_planned_date && !updateData.tech_planned_date) {
+          updateData.tech_planned_date = nextPlannedFormatted;
+        }
+      } else if (targetStage === "NEGOTIATION") {
+        if (!existing.negotiation_planned_date && !updateData.negotiation_planned_date) {
+          updateData.negotiation_planned_date = nextPlannedFormatted;
+        }
+      } else if (targetStage === "ORDER") {
+        if (!existing.order_planned_date && !updateData.order_planned_date) {
+          updateData.order_planned_date = nextPlannedFormatted;
+        }
+      } else if (targetStage === "CLOSED") {
+        if (!existing.closed_at && !updateData.closed_at) {
+          updateData.closed_at = todayFormatted;
+        }
+      }
+    }
     const fieldsToUpdate = [];
     const values = [];
     const fieldMap = {
@@ -4312,40 +4510,45 @@ app.patch("/api/leads/:id", authMiddleware, async (c) => {
       stage: updateData.status ? normalizePipelineStage(updateData.status) : void 0,
       sales_person_name: updateData.sales_person_name || updateData["Sales Person Name"],
       owner_id: updateData.owner_id,
-      followup_date: updateData.followup_date || updateData["Follow Up date"],
+      followup_date: updateData.followup_date || updateData["Follow Up date"] || updateData.follow_up_date ? parseToDMY(updateData.followup_date || updateData["Follow Up date"] || updateData.follow_up_date) : void 0,
       last_remarks: updateData.last_remarks || updateData["Last Remarks"],
       mcb_kit_url: updateData.mcb_kit_url || updateData["MCBs. (KIT) URl"],
       // Lead stage
-      lead_actual_date: updateData.lead_actual_date,
+      lead_planned_date: updateData.lead_planned_date || updateData.followup_date || updateData["Follow Up date"] || updateData.follow_up_date ? parseToDMY(updateData.lead_planned_date || updateData.followup_date || updateData["Follow Up date"] || updateData.follow_up_date) : void 0,
+      lead_actual_date: updateData.lead_actual_date ? parseToDMY(updateData.lead_actual_date) : void 0,
       lead_status: updateData.lead_status || updateData.custom_status,
       product_details: updateData.product_details,
-      mcb_requirement: updateData.mcb_requirement,
+      mcb_requirement_url: updateData.mcb_requirement_url ?? updateData.mcb_requirement ?? updateData["MCB according to requirement. Url"] ?? updateData["MCB according to requirement."],
       pain_points: updateData.pain_points,
-      kit_details: updateData.kit_details,
-      meeting_followup_date: updateData.meeting_followup_date,
+      kit_url: updateData.kit_url ?? updateData.kit_details ?? updateData["Kit details"],
+      meeting_followup_date: updateData.meeting_followup_date ? parseToDMY(updateData.meeting_followup_date) : void 0,
       // Meeting stage
-      meeting_actual_date: updateData.meeting_actual_date,
+      meeting_planned_date: updateData.meeting_planned_date ? parseToDMY(updateData.meeting_planned_date) : void 0,
+      meeting_actual_date: updateData.meeting_actual_date ? parseToDMY(updateData.meeting_actual_date) : void 0,
       meeting_status: updateData.meeting_status,
-      reschedule_date: updateData.reschedule_date,
+      reschedule_date: updateData.reschedule_date ? parseToDMY(updateData.reschedule_date) : void 0,
       discussion_points: updateData.discussion_points,
       meeting_person_name: updateData.meeting_person_name,
-      meeting_number: updateData.meeting_number,
+      meeting_contact_number: updateData.meeting_contact_number ?? updateData.meeting_number,
       bullet_point_remarks: updateData.bullet_point_remarks,
-      meeting_url: updateData.meeting_url,
+      picture_of_meeting_url: updateData.picture_of_meeting_url ?? updateData.meeting_url,
       // Tech stage
-      tech_actual_date: updateData.tech_actual_date,
+      tech_planned_date: updateData.tech_planned_date ? parseToDMY(updateData.tech_planned_date) : void 0,
+      tech_actual_date: updateData.tech_actual_date ? parseToDMY(updateData.tech_actual_date) : void 0,
       tech_status: updateData.tech_status,
-      tech_kit_url: updateData.tech_kit_url,
+      tech_kit_attachment_url: updateData.tech_kit_attachment_url ?? updateData.tech_kit_url,
       // Sample stage
-      sample_actual_date: updateData.sample_actual_date,
+      sample_planned_date: updateData.sample_planned_date ? parseToDMY(updateData.sample_planned_date) : void 0,
+      sample_actual_date: updateData.sample_actual_date ? parseToDMY(updateData.sample_actual_date) : void 0,
       sample_status: updateData.sample_status,
       sample_product_name: updateData.sample_product_name,
       sample_qty: updateData.sample_qty,
-      sample_dispatch_date: updateData.sample_dispatch_date,
+      sample_dispatch_date: updateData.sample_dispatch_date ? parseToDMY(updateData.sample_dispatch_date) : void 0,
       sample_remark: updateData.sample_remark,
       sample_attachment: updateData.sample_attachment,
       // Negotiation stage
-      negotiation_actual_date: updateData.negotiation_actual_date,
+      negotiation_planned_date: updateData.negotiation_planned_date ? parseToDMY(updateData.negotiation_planned_date) : void 0,
+      negotiation_actual_date: updateData.negotiation_actual_date ? parseToDMY(updateData.negotiation_actual_date) : void 0,
       negotiation_status: updateData.negotiation_status,
       quotation_url: updateData.quotation_url,
       unit: updateData.unit,
@@ -4357,7 +4560,8 @@ app.patch("/api/leads/:id", authMiddleware, async (c) => {
       negotiation_remark: updateData.negotiation_remark,
       negotiation_kit_url: updateData.negotiation_kit_url,
       // Order stage
-      order_actual_date: updateData.order_actual_date,
+      order_planned_date: updateData.order_planned_date ? parseToDMY(updateData.order_planned_date) : void 0,
+      order_actual_date: updateData.order_actual_date ? parseToDMY(updateData.order_actual_date) : void 0,
       order_copy_url: updateData.order_copy_url,
       delivery_in: updateData.delivery_in,
       unloading: updateData.unloading,
@@ -4367,7 +4571,7 @@ app.patch("/api/leads/:id", authMiddleware, async (c) => {
       order_attachment_url: updateData.order_attachment_url,
       order_status: updateData.order_status,
       // Closed stage
-      closed_at: updateData.closed_at,
+      closed_at: updateData.closed_at ? parseToDMY(updateData.closed_at) : void 0,
       close_reason: updateData.close_reason,
       close_remark: updateData.close_remark
     };
@@ -4383,21 +4587,69 @@ app.patch("/api/leads/:id", authMiddleware, async (c) => {
       const query = `UPDATE NEW_FMS SET ${fieldsToUpdate.join(", ")} WHERE id = ?`;
       await c.env.DB.prepare(query).bind(...values).run();
     }
-    if (updateData.meeting_status === "Reschedule" || updateData.tech_status === "Reschedule" || updateData.negotiation_status === "Reschedule" || updateData.order_status === "Reschedule" || updateData.status === "Reschedule") {
-      const nowFormatted = (/* @__PURE__ */ new Date()).toLocaleDateString("en-GB");
+    const isRescheduleAction = updateData.meeting_status === "Reschedule" || updateData.tech_status === "Reschedule" || updateData.negotiation_status === "Reschedule" || updateData.order_status === "Reschedule" || updateData.custom_status === "Reschedule" || updateData.lead_status === "Reschedule" || updateData.status === "Reschedule" || updateData.reschedule_date && updateData.reschedule_date !== existing.reschedule_date;
+    if (isRescheduleAction) {
+      const nowFormatted = formatDMY(/* @__PURE__ */ new Date());
+      const rDate = parseToDMY(updateData.reschedule_date || updateData.meeting_followup_date || updateData.followup_date || existing.reschedule_date || "");
+      const rRemark = updateData.reschedule_remark || updateData.bullet_point_remarks || updateData.discussion_points || updateData.custom_status || updateData.last_remarks || updateData.notes || "Rescheduled";
+      const rStage = targetStage || existing.stage || "MEETING";
+      const rSales = updateData.sales_person_name || existing.sales_person_name || user.name || "";
       await c.env.DB.prepare(`
         INSERT INTO Reschedule (id, timestamp, lead_id, party_name, reschedule_date, remark, stage, sales_person)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).bind(
-        `RS-${Date.now()}`,
+        `RS-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         nowFormatted,
         id,
-        updateData.company_name || existing.party_name,
-        updateData.reschedule_date || "",
-        updateData.reschedule_remark || updateData.custom_status || "",
-        updateData.status || existing.stage || "MEETING",
-        updateData.sales_person_name || existing.sales_person_name || user.name || ""
+        updateData.company_name || existing.party_name || "",
+        rDate,
+        rRemark,
+        rStage,
+        rSales
       ).run();
+      try {
+        const tomorrowFormatted = addDaysToDMY(1, now);
+        if (rDate && rDate === tomorrowFormatted) {
+          const leadMobile = updateData.mobile || updateData["Mobile No. "] || existing.mobile_no || "";
+          const contactPerson = updateData.contact_person || updateData["Person Name"] || existing.person_name || "";
+          const partyName = updateData.company_name || updateData["Party Name"] || existing.party_name || "";
+          c.executionCtx.waitUntil(triggerRescheduleWhatsappNotification(c.env, {
+            lead_id: id,
+            party_name: partyName,
+            contact_person: contactPerson,
+            mobile: leadMobile,
+            stage: rStage,
+            reschedule_date: rDate,
+            remarks: rRemark,
+            sales_person: rSales
+          }));
+        }
+      } catch (waErr) {
+        console.error("Failed to dispatch WhatsApp notification job:", waErr.message);
+      }
+    } else {
+      const isMeetingScheduleAction = targetStage === "MEETING" && existing.stage !== "MEETING" || updateData.status === "MEETING" && existing.stage !== "MEETING" || updateData.meeting_planned_date && updateData.meeting_planned_date !== existing.meeting_planned_date;
+      if (isMeetingScheduleAction) {
+        try {
+          const leadMobile = updateData.mobile || updateData["Mobile No. "] || existing.mobile_no || "";
+          const contactPerson = updateData.contact_person || updateData["Person Name"] || existing.person_name || "";
+          const partyName = updateData.company_name || updateData["Party Name"] || existing.party_name || "";
+          const address = updateData.address || updateData["Address"] || existing.address || "";
+          const mDate = parseToDMY(updateData.meeting_planned_date || updateData.meeting_followup_date || "Today");
+          const rSales = updateData.sales_person_name || existing.sales_person_name || user.name || "";
+          c.executionCtx.waitUntil(triggerMeetingScheduledWhatsappNotification(c.env, {
+            lead_id: id,
+            party_name: partyName,
+            contact_person: contactPerson,
+            mobile: leadMobile,
+            address,
+            meeting_date: mDate,
+            sales_person: rSales
+          }));
+        } catch (mErr) {
+          console.error("Failed to dispatch meeting WhatsApp notification:", mErr.message);
+        }
+      }
     }
     if (Array.isArray(updateData.tech_products) && updateData.tech_products.length > 0) {
       for (const prod of updateData.tech_products) {
@@ -4425,7 +4677,33 @@ app.patch("/api/leads/:id", authMiddleware, async (c) => {
         ).run();
       }
     }
-    return c.json({ success: true, id });
+    const updatedLeadData = {
+      ...existing,
+      ...updateData,
+      id,
+      company_name: updateData.company_name || existing.party_name,
+      contact_person: updateData.contact_person || existing.person_name,
+      mobile: updateData.mobile || existing.mobile_no,
+      email: updateData.email || existing.gmail_id,
+      status: targetStage || existing.stage,
+      stage: targetStage || existing.stage,
+      lead_planned_date: updateData.lead_planned_date ?? existing.lead_planned_date,
+      lead_actual_date: updateData.lead_actual_date ?? existing.lead_actual_date,
+      meeting_planned_date: updateData.meeting_planned_date ?? existing.meeting_planned_date,
+      meeting_actual_date: updateData.meeting_actual_date ?? existing.meeting_actual_date,
+      sample_planned_date: updateData.sample_planned_date ?? existing.sample_planned_date,
+      sample_actual_date: updateData.sample_actual_date ?? existing.sample_actual_date,
+      tech_planned_date: updateData.tech_planned_date ?? existing.tech_planned_date,
+      tech_actual_date: updateData.tech_actual_date ?? existing.tech_actual_date,
+      negotiation_planned_date: updateData.negotiation_planned_date ?? existing.negotiation_planned_date,
+      negotiation_actual_date: updateData.negotiation_actual_date ?? existing.negotiation_actual_date,
+      order_planned_date: updateData.order_planned_date ?? existing.order_planned_date,
+      order_actual_date: updateData.order_actual_date ?? existing.order_actual_date,
+      closed_at: updateData.closed_at ?? existing.closed_at
+    };
+    cachedLeads = null;
+    cachedLeadsTimestamp = 0;
+    return c.json(updatedLeadData);
   } catch (err) {
     return c.json({ error: err.message }, 500);
   }
@@ -4437,22 +4715,24 @@ app.delete("/api/leads/:id", authMiddleware, authorizeRoles("ADMIN", "CRM"), asy
     const lead = await c.env.DB.prepare("SELECT * FROM NEW_FMS WHERE id = ?").bind(id).first();
     if (!lead) return c.json({ error: "Lead not found" }, 404);
     await c.env.DB.prepare(`
-      INSERT INTO Deleted (id, delete_marker, entry_by_id, deleted_by, deleted_at, party_name, person_name, mobile_no, owner, status, source, sheet)
+      INSERT OR REPLACE INTO Deleted (id, delete_marker, entry_by_id, deleted_by, deleted_at, party_name, person_name, mobile_no, owner, status, source, sheet)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW_FMS')
     `).bind(
       id,
       id,
       user.id,
       user.name || user.id,
-      (/* @__PURE__ */ new Date()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
-      lead.party_name,
-      lead.person_name,
-      lead.mobile_no,
-      lead.owner_id,
-      lead.stage,
-      lead.source
+      formatDMY(/* @__PURE__ */ new Date()) + " " + (/* @__PURE__ */ new Date()).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata" }),
+      lead.party_name || "",
+      lead.person_name || "",
+      lead.mobile_no || "",
+      lead.owner_id || "",
+      lead.stage || "",
+      lead.source || ""
     ).run();
     await c.env.DB.prepare("UPDATE NEW_FMS SET is_deleted = 1, updated_at = datetime('now', 'localtime') WHERE id = ?").bind(id).run();
+    cachedLeads = null;
+    cachedLeadsTimestamp = 0;
     return c.json({ success: true });
   } catch (err) {
     return c.json({ error: err.message }, 500);
@@ -4472,10 +4752,58 @@ app.get("/api/history/:leadId", authMiddleware, async (c) => {
 app.get("/api/leads/:id/tech-products", authMiddleware, async (c) => {
   try {
     const id = c.req.param("id");
+    const leadRow = await c.env.DB.prepare(`
+      SELECT party_name, tech_product, tech_density, tech_gcv, tech_flash_point, tech_moisture,
+             tech_carbon_content, tech_sulphur, tech_remarks, tech_sediment, tech_kit_attachment_url,
+             tech_kit_url, product_details, product
+      FROM NEW_FMS WHERE id = ?
+    `).bind(id).first();
+    const partyName = leadRow?.party_name || "";
     const { results } = await c.env.DB.prepare(`
-      SELECT * FROM Product_Negotiation WHERE lead_id = ? ORDER BY created_at DESC
+      SELECT * FROM Product_Negotiation 
+      WHERE (lead_id = ? AND lead_id != '') 
+         OR (party_name = ? AND party_name != '')
+      ORDER BY rowid DESC
+    `).bind(id, partyName).all();
+    if (results && results.length > 0) {
+      return c.json(results);
+    }
+    if (leadRow && (leadRow.tech_product || leadRow.tech_density || leadRow.tech_gcv || leadRow.product_details || leadRow.product)) {
+      return c.json([{
+        product_name: leadRow.tech_product || leadRow.product_details || leadRow.product || "",
+        density: leadRow.tech_density || "",
+        gcv: leadRow.tech_gcv || "",
+        flash_point: leadRow.tech_flash_point || "",
+        moisture: leadRow.tech_moisture || "",
+        carbon_content: leadRow.tech_carbon_content || "",
+        sulphur: leadRow.tech_sulphur || "",
+        remarks: leadRow.tech_remarks || "",
+        sediment: leadRow.tech_sediment || "",
+        kit_attachment_url: leadRow.tech_kit_url || leadRow.tech_kit_attachment_url || ""
+      }]);
+    }
+    return c.json([]);
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.get("/api/leads/:id/reschedules", authMiddleware, async (c) => {
+  try {
+    const id = c.req.param("id");
+    const { results } = await c.env.DB.prepare(`
+      SELECT * FROM Reschedule WHERE lead_id = ? ORDER BY rowid DESC
     `).bind(id).all();
-    return c.json(results);
+    return c.json(results || []);
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.get("/api/reschedules", authMiddleware, async (c) => {
+  try {
+    const { results } = await c.env.DB.prepare(`
+      SELECT * FROM Reschedule ORDER BY rowid DESC LIMIT 100
+    `).all();
+    return c.json(results || []);
   } catch (err) {
     return c.json({ error: err.message }, 500);
   }
@@ -4515,7 +4843,7 @@ app.post("/api/followups", authMiddleware, async (c) => {
 app.get("/api/users", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c) => {
   try {
     const { results } = await c.env.DB.prepare(`
-      SELECT id, name, email, role, manager_id, crm, profile_url, last_login, created_at
+      SELECT id, name, email, role, manager_id, crm, profile_url, mobile, last_login, created_at
       FROM Login ORDER BY name ASC
     `).all();
     return c.json(results);
@@ -4529,8 +4857,8 @@ app.post("/api/users", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c)
     const hashedPassword = await bcryptjs_default.hash(password || "123456", 10);
     const userId = userData.employee_id || userData.id || `USER-${Date.now()}`;
     await c.env.DB.prepare(`
-      INSERT INTO Login (id, name, email, password, role, manager_id, crm, profile_url)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO Login (id, name, email, password, role, manager_id, crm, profile_url, mobile)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       userId,
       userData.name,
@@ -4539,7 +4867,8 @@ app.post("/api/users", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c)
       userData.role || "SALES",
       userData.manager_id || "",
       userData.crm || "",
-      userData.profile_url || ""
+      userData.profile_url || "",
+      userData.mobile || ""
     ).run();
     return c.json({ id: userId, ...userData }, 201);
   } catch (err) {
@@ -4553,16 +4882,72 @@ app.put("/api/users/:id", authMiddleware, authorizeRoles("ADMIN", "CRM"), async 
     if (password && password.trim() !== "") {
       const hashedPassword = await bcryptjs_default.hash(password, 10);
       await c.env.DB.prepare(`
-        UPDATE Login SET name = ?, email = ?, role = ?, password = ?, updated_at = datetime('now', 'localtime')
+        UPDATE Login SET name = ?, email = ?, role = ?, password = ?, mobile = ?, updated_at = datetime('now', 'localtime')
         WHERE id = ?
-      `).bind(userData.name, userData.email.toLowerCase(), userData.role, hashedPassword, id).run();
+      `).bind(userData.name, userData.email.toLowerCase(), userData.role, hashedPassword, userData.mobile || "", id).run();
     } else {
       await c.env.DB.prepare(`
-        UPDATE Login SET name = ?, email = ?, role = ?, updated_at = datetime('now', 'localtime')
+        UPDATE Login SET name = ?, email = ?, role = ?, mobile = ?, updated_at = datetime('now', 'localtime')
         WHERE id = ?
-      `).bind(userData.name, userData.email.toLowerCase(), userData.role, id).run();
+      `).bind(userData.name, userData.email.toLowerCase(), userData.role, userData.mobile || "", id).run();
     }
     return c.json({ success: true });
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.post("/api/users/send-whatsapp", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c) => {
+  try {
+    const { userId, mobile, message } = await c.req.json();
+    if (!mobile || !message) {
+      return c.json({ error: "Mobile number and message content are required" }, 400);
+    }
+    const row = await c.env.DB.prepare(`
+      SELECT value FROM System_Settings WHERE key = 'maytapi_config'
+    `).first();
+    if (!row?.value) {
+      return c.json({ error: "WhatsApp (Maytapi) is not configured in Settings" }, 400);
+    }
+    const config = JSON.parse(row.value);
+    if (!config?.product_id || !config?.phone_id || !config?.api_token) {
+      return c.json({ error: "Maytapi Product ID, Phone ID or API Token missing in Settings" }, 400);
+    }
+    let targetUserName = "User";
+    if (userId) {
+      const u = await c.env.DB.prepare("SELECT name FROM Login WHERE id = ?").bind(userId).first();
+      if (u?.name) targetUserName = u.name;
+    }
+    const result = await sendMaytapiMessage(c.env, mobile, message, config);
+    try {
+      const nowTimestamp = (/* @__PURE__ */ new Date()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+      await c.env.DB.prepare(`
+        INSERT INTO WhatsApp_Logs (
+          id, mobile, timestamp, lead_id, party_name, reschedule_date, remark,
+          stage, sales_person, approved_link, send_file, schedule, status, response_payload
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        `WL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        mobile,
+        nowTimestamp,
+        userId || "DIRECT-USER",
+        targetUserName,
+        "Today",
+        "Direct Staff Message from User Management",
+        "DIRECT_STAFF",
+        c.get("user")?.name || "Admin",
+        "",
+        "",
+        "Immediate",
+        result.success ? "SENT" : "FAILED",
+        JSON.stringify(result.data || result.error || {})
+      ).run();
+    } catch (e) {
+      console.error("Direct WhatsApp log write failed:", e.message);
+    }
+    if (!result.success) {
+      return c.json({ error: result.error || "Failed to send WhatsApp message via Maytapi" }, 400);
+    }
+    return c.json({ success: true, result: result.data });
   } catch (err) {
     return c.json({ error: err.message }, 500);
   }
@@ -4579,9 +4964,15 @@ app.delete("/api/users/:id", authMiddleware, authorizeRoles("ADMIN", "CRM"), asy
 app.get("/api/stats", authMiddleware, async (c) => {
   try {
     const user = c.get("user");
-    const { results: allLeads } = await c.env.DB.prepare("SELECT * FROM NEW_FMS WHERE is_deleted = 0").all();
+    let allLeads;
+    if (cachedLeads && Date.now() - cachedLeadsTimestamp < LEADS_CACHE_TTL) {
+      allLeads = cachedLeads;
+    } else {
+      const { results } = await c.env.DB.prepare("SELECT * FROM NEW_FMS WHERE (is_deleted = 0 OR is_deleted IS NULL)").all();
+      allLeads = results || [];
+    }
     let filtered = allLeads;
-    if (user.role !== "ADMIN") {
+    if (user.role !== "ADMIN" && user.role !== "CRM") {
       const { subIds, subNames } = await getSubordinates(c.env.DB, user.id, user.name);
       const userId = user.id.toLowerCase();
       const userName = user.name.toLowerCase();
@@ -4607,8 +4998,32 @@ app.get("/api/stats", authMiddleware, async (c) => {
 });
 app.get("/api/master-data", authMiddleware, async (c) => {
   try {
+    const now = Date.now();
+    if (cachedMasterData && now - cachedMasterTimestamp < MASTER_CACHE_TTL) {
+      return c.json(cachedMasterData);
+    }
     const { results } = await c.env.DB.prepare("SELECT * FROM Master").all();
-    return c.json(results);
+    const mapped = (results || []).map((row) => ({
+      ...row,
+      "Source": row.source || "",
+      "Notice": row.notice || "",
+      "Product details.": row.product_details || "",
+      "Product details": row.product_details || "",
+      "Payment Terms": row.payment_terms || "",
+      "Party Type classification:": row.party_type_classification || "",
+      "Party Type": row.party_type_classification || "",
+      "Unit": row.unit || "",
+      "Delivery In": row.delivery_in || "",
+      "Delivery In:": row.delivery_in || "",
+      "Unloading": row.unloading || "",
+      "Transport": row.transport || "",
+      "Transport:": row.transport || "",
+      "Order Status": row.order_status || "",
+      "Stage": row.stage || ""
+    }));
+    cachedMasterData = mapped;
+    cachedMasterTimestamp = now;
+    return c.json(cachedMasterData);
   } catch (err) {
     return c.json({ error: err.message }, 500);
   }
@@ -4628,6 +5043,40 @@ app.post("/api/notice", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c
       UPDATE Master SET notice = ? WHERE id = (SELECT id FROM Master LIMIT 1)
     `).bind(notice || "").run();
     return c.json({ success: true, notice });
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.get("/api/quick-access", async (c) => {
+  try {
+    const { results } = await c.env.DB.prepare(`
+      SELECT id, name, title, url, category, sort_order, created_at 
+      FROM Quick_Access 
+      ORDER BY sort_order ASC, id ASC
+    `).all();
+    return c.json(results || []);
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.post("/api/quick-access", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c) => {
+  try {
+    const { name, title, url, category, sort_order } = await c.req.json();
+    const toolName = name || title;
+    if (!toolName || !url) {
+      return c.json({ error: "Name and URL are required" }, 400);
+    }
+    const res = await c.env.DB.prepare(`
+      INSERT INTO Quick_Access (name, title, url, category, sort_order)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(
+      toolName,
+      toolName,
+      url,
+      category || "OTHER",
+      Number(sort_order) || 0
+    ).run();
+    return c.json({ success: true, id: res.meta.last_row_id }, 201);
   } catch (err) {
     return c.json({ error: err.message }, 500);
   }
@@ -4902,13 +5351,448 @@ app.post("/api/upload", authMiddleware, async (c) => {
     return c.json({ error: err.message }, 500);
   }
 });
+async function sendMaytapiMessage(env, toNumber, text, config) {
+  try {
+    if (!config?.product_id || !config?.phone_id || !config?.api_token) {
+      return { success: false, error: "Maytapi credentials missing" };
+    }
+    let cleanPhone = String(toNumber || "").replace(/\D/g, "");
+    if (!cleanPhone || cleanPhone.length < 10) {
+      return { success: false, error: "Invalid phone number format" };
+    }
+    if (cleanPhone.length === 10) {
+      cleanPhone = "91" + cleanPhone;
+    }
+    const url = `https://api.maytapi.com/api/${config.product_id}/${config.phone_id}/sendMessage`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-maytapi-key": config.api_token
+      },
+      body: JSON.stringify({
+        to_number: cleanPhone,
+        type: "text",
+        message: text
+      })
+    });
+    const result = await res.json().catch(() => null);
+    if (!res.ok || result && result.success === false) {
+      return { success: false, error: result?.message || result?.error || `HTTP ${res.status}` };
+    }
+    return { success: true, data: result };
+  } catch (err) {
+    console.error("Failed to send Maytapi WhatsApp message to", toNumber, err);
+    return { success: false, error: err.message };
+  }
+}
+async function triggerMeetingScheduledWhatsappNotification(env, params) {
+  try {
+    const row = await env.DB.prepare(`
+      SELECT value FROM System_Settings WHERE key = 'maytapi_config'
+    `).first();
+    if (!row?.value) return;
+    const config = JSON.parse(row.value);
+    if (!config?.is_enabled || !config?.product_id || !config?.phone_id || !config?.api_token) return;
+    let template = config.meeting_template || `\u{1F514} **MEETING SCHEDULED REMINDER**
+
+Dear **$(Sales Person Name)** \u{1F44B},
+
+This is a friendly reminder that your **scheduled customer meeting** is planned for **Today**.
+
+\u{1F4C5} **Meeting Date:** $(Meeting Date)
+\u{1F194} **Lead ID:** $(Id)
+\u{1F3E2} **Party Name:** $(Party Name)
+\u{1F464} **Contact Person:** $(Person Name)
+\u{1F4DE} **Mobile No.:** $(Mobile No. )
+\u{1F4CD} **Address:** $(Address)
+
+\u26A1 Please attend the meeting as scheduled and update the meeting outcome in the CRM after completion.
+
+\u{1F64F} **Best Regards,**
+\u{1F3E2} **Piramal Petroleum Pvt. Ltd.`;
+    const message = template.replace(/\$\(\s*Sales Person Name\s*\)|\$\(\s*Sales Person\s*\)|\$\(\s*sales_person\s*\)|{sales_person}|{salesPerson}/gi, params.sales_person || "").replace(/\$\(\s*Id\s*\)|\$\(\s*Lead ID\s*\)|\$\(\s*lead_id\s*\)|{lead_id}|{id}/gi, params.lead_id || "").replace(/\$\(\s*Party Name\s*\)|\$\(\s*party_name\s*\)|\$\(\s*Company Name\s*\)|{party_name}|{company_name}/gi, params.party_name || "").replace(/\$\(\s*Person Name\s*\)|\$\(\s*Contact Person\s*\)|{contact_person}|{person_name}/gi, params.contact_person || "").replace(/\$\(\s*Mobile No\.\s*\)|\$\(\s*Mobile No\s*\)|\$\(\s*Mobile\s*\)|\$\(\s*mobile\s*\)|{mobile}|{phone}/gi, params.mobile || "").replace(/\$\(\s*Address\s*\)|\$\(\s*address\s*\)|{address}/gi, params.address || "-").replace(/\$\(\s*Meeting Date\s*\)|\$\(\s*meeting_date\s*\)|{meeting_date}/gi, params.meeting_date || "Today");
+    const numbersToSend = /* @__PURE__ */ new Set();
+    if (params.sales_person) {
+      const spUser = await env.DB.prepare(`
+        SELECT mobile FROM Login 
+        WHERE LOWER(name) = ? OR LOWER(id) = ? OR LOWER(email) = ?
+      `).bind(params.sales_person.toLowerCase(), params.sales_person.toLowerCase(), params.sales_person.toLowerCase()).first();
+      if (spUser?.mobile) {
+        numbersToSend.add(spUser.mobile);
+      }
+    }
+    if (Array.isArray(config.extra_recipients)) {
+      for (const rec of config.extra_recipients) {
+        if (rec.is_enabled && rec.phone) {
+          numbersToSend.add(rec.phone);
+        }
+      }
+    }
+    const nowTimestamp = (/* @__PURE__ */ new Date()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+    for (const num of numbersToSend) {
+      const sendRes = await sendMaytapiMessage(env, num, message, config);
+      try {
+        const logId = `WL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+        const logStatus = sendRes.success ? "SENT" : "FAILED";
+        const responseJson = JSON.stringify(sendRes.data || sendRes.error || {});
+        await env.DB.prepare(`
+          INSERT INTO WhatsApp_Logs (
+            id, mobile, timestamp, lead_id, party_name, reschedule_date, remark,
+            stage, sales_person, approved_link, send_file, schedule, status, response_payload
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(
+          logId,
+          num,
+          nowTimestamp,
+          params.lead_id || "",
+          params.party_name || "",
+          params.meeting_date || "Today",
+          "Meeting Scheduled Notification",
+          "MEETING",
+          params.sales_person || "",
+          "",
+          "",
+          "Immediate",
+          logStatus,
+          responseJson
+        ).run();
+      } catch (logErr) {
+        console.error("Failed to write meeting WhatsApp log:", logErr.message);
+      }
+    }
+  } catch (err) {
+    console.error("Error in triggerMeetingScheduledWhatsappNotification:", err);
+  }
+}
+async function triggerRescheduleWhatsappNotification(env, params) {
+  try {
+    const row = await env.DB.prepare(`
+      SELECT value FROM System_Settings WHERE key = 'maytapi_config'
+    `).first();
+    if (!row?.value) return;
+    const config = JSON.parse(row.value);
+    if (!config?.is_enabled || !config?.product_id || !config?.phone_id || !config?.api_token) return;
+    let template = config.reschedule_template || `\u{1F514} RESCHEDULED FOLLOW-UP REMINDER
+
+Dear $(Sales Person) \u{1F44B},
+
+This is a reminder that the follow-up date for the below lead is scheduled for **$(Reschedule Date)**.
+
+\u{1F194} Lead ID: $(Id)
+\u{1F3E2} Party Name: $(Party Name)
+\u{1F4C5} Reschedule Date: $(Reschedule Date)
+\u{1F4CD} Current Stage: $(Stage)
+\u{1F4DD} Remark: $(Remark)
+
+\u26A1 Please contact the customer and update the latest status in the CRM.
+
+\u{1F64F} Best Regards,
+\u{1F3E2} Piramal Petroleum Pvt. Ltd.`;
+    const message = template.replace(/\$\(\s*Sales Person\s*\)|\$\(\s*sales_person\s*\)|{sales_person}|{salesPerson}/gi, params.sales_person || "").replace(/\$\(\s*Id\s*\)|\$\(\s*Lead ID\s*\)|\$\(\s*lead_id\s*\)|{lead_id}|{id}/gi, params.lead_id || "").replace(/\$\(\s*Party Name\s*\)|\$\(\s*party_name\s*\)|\$\(\s*Company Name\s*\)|{party_name}|{company_name}/gi, params.party_name || "").replace(/\$\(\s*Stage\s*\)|\$\(\s*stage\s*\)|{stage}|{status}/gi, params.stage || "").replace(/\$\(\s*Remark\s*\)|\$\(\s*Remarks\s*\)|\$\(\s*remark\s*\)|\$\(\s*Reason\s*\)|{remarks}|{remark}|{reason}/gi, params.remarks || "").replace(/\$\(\s*Reschedule Date\s*\)|\$\(\s*reschedule_date\s*\)|\$\(\s*Follow Up Date\s*\)|{reschedule_date}|{followup_date}/gi, params.reschedule_date || "Today").replace(/\$\(\s*Person Name\s*\)|\$\(\s*Contact Person\s*\)|{contact_person}|{person_name}/gi, params.contact_person || "").replace(/\$\(\s*Mobile No\s*\)|\$\(\s*Mobile\s*\)|\$\(\s*mobile\s*\)|{mobile}|{phone}/gi, params.mobile || "");
+    const numbersToSend = /* @__PURE__ */ new Set();
+    if (config.send_to_lead && params.mobile) {
+      numbersToSend.add(params.mobile);
+    }
+    if (config.send_to_sales_person && params.sales_person_phone) {
+      numbersToSend.add(params.sales_person_phone);
+    }
+    if (Array.isArray(config.extra_recipients)) {
+      for (const rec of config.extra_recipients) {
+        if (rec.is_enabled && rec.phone) {
+          numbersToSend.add(rec.phone);
+        }
+      }
+    }
+    const nowTimestamp = (/* @__PURE__ */ new Date()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+    for (const num of numbersToSend) {
+      const sendRes = await sendMaytapiMessage(env, num, message, config);
+      try {
+        const logId = `WL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+        const logStatus = sendRes.success ? "SENT" : "FAILED";
+        const responseJson = JSON.stringify(sendRes.data || sendRes.error || {});
+        await env.DB.prepare(`
+          INSERT INTO WhatsApp_Logs (
+            id, mobile, timestamp, lead_id, party_name, reschedule_date, remark,
+            stage, sales_person, approved_link, send_file, schedule, status, response_payload
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(
+          logId,
+          num,
+          nowTimestamp,
+          params.lead_id || "",
+          params.party_name || "",
+          params.reschedule_date || "Today",
+          params.remarks || "",
+          params.stage || "",
+          params.sales_person || "",
+          params.approved_link || "",
+          params.send_file || "",
+          params.schedule || "Immediate",
+          logStatus,
+          responseJson
+        ).run();
+      } catch (logErr) {
+        console.error("Failed to write to WhatsApp_Logs table:", logErr.message);
+      }
+    }
+  } catch (err) {
+    console.error("Error in triggerRescheduleWhatsappNotification:", err);
+  }
+}
+app.get("/api/settings/whatsapp", authMiddleware, async (c) => {
+  try {
+    const row = await c.env.DB.prepare(`
+      SELECT value FROM System_Settings WHERE key = 'maytapi_config'
+    `).first();
+    if (!row?.value) {
+      return c.json({
+        is_enabled: false,
+        product_id: "",
+        phone_id: "",
+        api_token: "",
+        send_to_lead: true,
+        send_to_sales_person: false,
+        extra_recipients: [],
+        meeting_template: `\u{1F514} **MEETING SCHEDULED REMINDER**
+
+Dear **$(Sales Person Name)** \u{1F44B},
+
+This is a friendly reminder that your **scheduled customer meeting** is planned for **Today**.
+
+\u{1F4C5} **Meeting Date:** $(Meeting Date)
+\u{1F194} **Lead ID:** $(Id)
+\u{1F3E2} **Party Name:** $(Party Name)
+\u{1F464} **Contact Person:** $(Person Name)
+\u{1F4DE} **Mobile No.:** $(Mobile No. )
+\u{1F4CD} **Address:** $(Address)
+
+\u26A1 Please attend the meeting as scheduled and update the meeting outcome in the CRM after completion.
+
+\u{1F64F} **Best Regards,**
+\u{1F3E2} **Piramal Petroleum Pvt. Ltd.`,
+        custom_template: `\u{1F514} **ACTION REQUIRED / CRM UPDATE**
+
+Dear $(Sales Person) \u{1F44B},
+
+Lead **$(Id)** - **$(Party Name)** requires your attention in the CRM.
+
+\u{1F4CD} Current Stage: $(Stage)
+\u{1F4DD} Status / Remarks: $(Remark)
+
+\u26A1 Please take necessary action and update the CRM records.
+
+\u{1F64F} Best Regards,
+\u{1F3E2} Piramal Petroleum Pvt. Ltd.`,
+        reschedule_template: `\u{1F514} RESCHEDULED FOLLOW-UP REMINDER
+
+Dear $(Sales Person) \u{1F44B},
+
+This is a reminder that the follow-up date for the below lead is scheduled for **$(Reschedule Date)**.
+
+\u{1F194} Lead ID: $(Id)
+\u{1F3E2} Party Name: $(Party Name)
+\u{1F4C5} Reschedule Date: $(Reschedule Date)
+\u{1F4CD} Current Stage: $(Stage)
+\u{1F4DD} Remark: $(Remark)
+
+\u26A1 Please contact the customer and update the latest status in the CRM.
+
+\u{1F64F} Best Regards,
+\u{1F3E2} Piramal Petroleum Pvt. Ltd.`
+      });
+    }
+    return c.json(JSON.parse(row.value));
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.post("/api/settings/whatsapp", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c) => {
+  try {
+    const body = await c.req.json();
+    const jsonStr = JSON.stringify(body);
+    await c.env.DB.prepare(`
+      INSERT OR REPLACE INTO System_Settings (key, value, updated_at)
+      VALUES ('maytapi_config', ?, datetime('now', 'localtime'))
+    `).bind(jsonStr).run();
+    return c.json({ success: true, message: "WhatsApp configuration saved successfully" });
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.post("/api/settings/whatsapp/test", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c) => {
+  try {
+    const { phone, config, message } = await c.req.json();
+    if (!phone) {
+      return c.json({ error: "Recipient phone number is required" }, 400);
+    }
+    const testMsg = message || `\u{1F514} *Test Message from Piramal CRM*
+
+Maytapi WhatsApp integration is connected and working successfully! \u{1F389}
+
+_Timestamp: ${(/* @__PURE__ */ new Date()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}_`;
+    const result = await sendMaytapiMessage(c.env, phone, testMsg, config);
+    try {
+      const nowTimestamp = (/* @__PURE__ */ new Date()).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+      await c.env.DB.prepare(`
+        INSERT INTO WhatsApp_Logs (
+          id, mobile, timestamp, lead_id, party_name, reschedule_date, remark,
+          stage, sales_person, approved_link, send_file, schedule, status, response_payload
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        `WL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        phone,
+        nowTimestamp,
+        "TEST-LEAD",
+        "Test Party",
+        "Today",
+        "Manual Test Dispatch",
+        "TEST",
+        c.get("user")?.name || "Admin",
+        "",
+        "",
+        "Immediate",
+        result.success ? "SENT" : "FAILED",
+        JSON.stringify(result.data || result.error || {})
+      ).run();
+    } catch (e) {
+      console.error("Test log write failed:", e.message);
+    }
+    if (!result.success) {
+      return c.json({ error: result.error || "Failed to send WhatsApp message via Maytapi" }, 400);
+    }
+    return c.json({ success: true, result: result.data });
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+async function dispatchDailyScheduledWhatsappReminders(env) {
+  try {
+    const now = /* @__PURE__ */ new Date();
+    const todayFormatted = formatDMY(now);
+    const tomorrowFormatted = addDaysToDMY(1, now);
+    const settingRow = await env.DB.prepare(`
+      SELECT value FROM System_Settings WHERE key = 'maytapi_config'
+    `).first();
+    if (!settingRow?.value) {
+      return { count: 0, message: "Maytapi settings not configured" };
+    }
+    const config = JSON.parse(settingRow.value);
+    if (!config?.is_enabled || !config?.product_id || !config?.phone_id || !config?.api_token) {
+      return { count: 0, message: "WhatsApp integration is disabled or incomplete" };
+    }
+    let rescheduleCount = 0;
+    let meetingCount = 0;
+    const { results: rescheduleLeads } = await env.DB.prepare(`
+      SELECT * FROM NEW_FMS 
+      WHERE (reschedule_date = ? OR followup_date = ?)
+        AND (is_deleted = 0 OR is_deleted IS NULL)
+        AND stage NOT IN ('CLOSED', 'ORDER')
+    `).bind(tomorrowFormatted, tomorrowFormatted).all();
+    if (Array.isArray(rescheduleLeads)) {
+      for (const lead of rescheduleLeads) {
+        const alreadySent = await env.DB.prepare(`
+          SELECT id FROM WhatsApp_Logs 
+          WHERE lead_id = ? AND timestamp LIKE ? AND stage != 'MEETING'
+          LIMIT 1
+        `).bind(lead.id, `${todayFormatted}%`).first();
+        if (!alreadySent) {
+          const targetRescheduleDate = lead.reschedule_date || lead.followup_date || tomorrowFormatted;
+          await triggerRescheduleWhatsappNotification(env, {
+            lead_id: lead.id,
+            party_name: lead.party_name || lead.company_name || "",
+            contact_person: lead.person_name || lead.contact_person || "",
+            mobile: lead.mobile_no || lead.mobile || "",
+            stage: lead.stage || "FOLLOW_UP",
+            reschedule_date: targetRescheduleDate,
+            remarks: lead.last_remarks || lead.bullet_point_remarks || "Rescheduled follow-up scheduled for tomorrow",
+            sales_person: lead.sales_person_name || "",
+            schedule: "1 Day Before Reminder"
+          });
+          rescheduleCount++;
+        }
+      }
+    }
+    const { results: meetingLeads } = await env.DB.prepare(`
+      SELECT * FROM NEW_FMS 
+      WHERE (meeting_planned_date = ? OR meeting_followup_date = ?)
+        AND (is_deleted = 0 OR is_deleted IS NULL)
+        AND stage NOT IN ('CLOSED')
+    `).bind(todayFormatted, todayFormatted).all();
+    if (Array.isArray(meetingLeads)) {
+      for (const lead of meetingLeads) {
+        const alreadySent = await env.DB.prepare(`
+          SELECT id FROM WhatsApp_Logs 
+          WHERE lead_id = ? AND timestamp LIKE ? AND stage = 'MEETING'
+          LIMIT 1
+        `).bind(lead.id, `${todayFormatted}%`).first();
+        if (!alreadySent) {
+          await triggerMeetingScheduledWhatsappNotification(env, {
+            lead_id: lead.id,
+            party_name: lead.party_name || lead.company_name || "",
+            contact_person: lead.person_name || lead.contact_person || "",
+            mobile: lead.mobile_no || lead.mobile || "",
+            address: lead.address || "",
+            meeting_date: "Today",
+            sales_person: lead.sales_person_name || ""
+          });
+          meetingCount++;
+        }
+      }
+    }
+    return { success: true, rescheduleCount, meetingCount, date: todayFormatted };
+  } catch (err) {
+    console.error("Error in dispatchDailyScheduledWhatsappReminders:", err);
+    return { error: err.message };
+  }
+}
+app.post("/api/whatsapp/dispatch-today-reminders", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c) => {
+  try {
+    const result = await dispatchDailyScheduledWhatsappReminders(c.env);
+    return c.json(result);
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.get("/api/whatsapp-logs", authMiddleware, async (c) => {
+  try {
+    const leadId = c.req.query("lead_id");
+    let query = `SELECT * FROM WhatsApp_Logs ORDER BY created_at DESC LIMIT 250`;
+    let params = [];
+    if (leadId) {
+      query = `SELECT * FROM WhatsApp_Logs WHERE lead_id = ? ORDER BY created_at DESC LIMIT 100`;
+      params = [leadId];
+    }
+    const { results } = await c.env.DB.prepare(query).bind(...params).all();
+    return c.json(results || []);
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+app.delete("/api/whatsapp-logs/:id", authMiddleware, authorizeRoles("ADMIN", "CRM"), async (c) => {
+  try {
+    const id = c.req.param("id");
+    await c.env.DB.prepare(`DELETE FROM WhatsApp_Logs WHERE id = ?`).bind(id).run();
+    return c.json({ success: true });
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
 app.all("*", async (c) => {
   if (c.req.path.startsWith("/api/")) {
     return c.json({ error: `Route not found: ${c.req.method} ${c.req.path}` }, 404);
   }
-  return c.env.ASSETS.fetch(c.req.raw);
+  if (c.env.ASSETS) {
+    return c.env.ASSETS.fetch(c.req.raw);
+  }
+  return c.json({ status: "ok", message: "CRM Worker API is running" });
 });
-var index_default = app;
+var index_default = {
+  fetch: app.fetch,
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(dispatchDailyScheduledWhatsappReminders(env));
+  }
+};
 export {
   index_default as default
 };

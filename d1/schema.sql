@@ -283,7 +283,7 @@ CREATE TABLE IF NOT EXISTS WhatsApp_Logs (
     response_payload TEXT DEFAULT '',
     created_at TEXT DEFAULT (datetime('now', 'localtime'))
 );
-CREATE VIEW IF NOT EXISTS whatsapp_logs AS SELECT * FROM WhatsApp_Logs;-- Performance Indexes for Ultra-Fast Lookups and Zero Redundant DB Scans
+-- Performance Indexes for Ultra-Fast Lookups and Zero Redundant DB Scans
 CREATE INDEX IF NOT EXISTS idx_new_fms_deleted ON NEW_FMS(is_deleted);
 CREATE INDEX IF NOT EXISTS idx_new_fms_stage ON NEW_FMS(stage);
 CREATE INDEX IF NOT EXISTS idx_new_fms_sales_person ON NEW_FMS(sales_person_name);
@@ -291,4 +291,8 @@ CREATE INDEX IF NOT EXISTS idx_new_fms_owner ON NEW_FMS(owner_id);
 CREATE INDEX IF NOT EXISTS idx_followups_lead_id ON Followups(lead_id);
 CREATE INDEX IF NOT EXISTS idx_reschedule_lead_id ON Reschedule(lead_id);
 CREATE INDEX IF NOT EXISTS idx_login_email ON Login(email);
+
+-- Default Admin User
+INSERT OR IGNORE INTO Login (id, password, name, role, email)
+VALUES ('Admin', 'Admin123', 'Admin', 'ADMIN', 'admin@crm.local');
 

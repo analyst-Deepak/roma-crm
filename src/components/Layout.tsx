@@ -28,7 +28,9 @@ import {
   PhoneCall,
   Package,
   XCircle,
-  ClipboardCheck
+  ClipboardCheck,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { Button } from './ui/button';
@@ -105,11 +107,11 @@ function ProfilePictureDialog({ children }: { children: ReactNode }) {
            <DialogTitle className="text-center font-heading text-xl">Profile Picture</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col items-center gap-6">
-          <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-indigo-500/30 relative shadow-2xl">
+          <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-emerald-500/30 relative shadow-2xl">
             {user?.profile_url ? (
               <img src={getEmbeddableUrl(user.profile_url)} referrerPolicy="no-referrer" alt={user?.name} className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center text-6xl font-heading font-bold text-white">
+              <div className="w-full h-full bg-gradient-to-tr from-emerald-600 to-teal-600 flex items-center justify-center text-6xl font-heading font-bold text-white">
                 {user?.name?.charAt(0)}
               </div>
             )}
@@ -123,7 +125,7 @@ function ProfilePictureDialog({ children }: { children: ReactNode }) {
               accept="image/*" 
               onChange={handleDPUpload} 
             />
-            <Button onClick={handleAvatarClick} disabled={isUploadingDP} className="bg-indigo-600 hover:bg-indigo-700 w-full font-heading uppercase tracking-widest h-12 rounded-xl">
+            <Button onClick={handleAvatarClick} disabled={isUploadingDP} className="bg-emerald-600 hover:bg-emerald-700 w-full font-heading uppercase tracking-widest h-12 rounded-xl">
               {isUploadingDP ? 'Uploading...' : 'Change Picture'}
             </Button>
           </div>
@@ -133,7 +135,7 @@ function ProfilePictureDialog({ children }: { children: ReactNode }) {
   );
 }
 
-export function Sidebar({ className, onNewLead, isMobile, onNavItemClick }: { className?: string, onNewLead: () => void, isMobile?: boolean, onNavItemClick?: () => void }) {
+export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collapsed = false, onToggleCollapse }: { className?: string, onNewLead: () => void, isMobile?: boolean, onNavItemClick?: () => void, collapsed?: boolean, onToggleCollapse?: () => void }) {
   const { user, logout } = useAuth();
   const location = useLocation();
 
@@ -161,59 +163,80 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick }: { cl
   const filteredMenu = menuItems.filter(item => !item.roles || (user && item.roles.includes(user.role)));
 
   return (
-    <div className={`flex flex-col h-full bg-[#0f172a] text-slate-400 ${!isMobile ? 'w-64 border-r border-slate-800' : 'w-full'} ${className}`}>
-        <div className="p-6 pb-4 flex items-center gap-3">
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-[1px] shadow-lg shadow-indigo-500/20 group-hover:shadow-indigo-500/40 transition-shadow">
-              <div className="w-full h-full bg-slate-900/90 backdrop-blur-sm rounded-[11px] flex items-center justify-center">
-                <span className="font-heading font-black text-transparent bg-clip-text bg-gradient-to-br from-indigo-400 to-purple-400 text-lg">C</span>
+    <div className={`flex flex-col h-full bg-[#041210] text-slate-400 transition-all duration-300 ${!isMobile ? (collapsed ? 'w-[74px] border-r border-emerald-950/60' : 'w-64 border-r border-emerald-950/60') : 'w-full'} ${className}`}>
+        <div className={`flex items-center ${collapsed && !isMobile ? 'flex-col gap-2 px-2 py-4' : 'justify-between px-4 py-4'} `}>
+          <Link to="/" className="flex items-center gap-2.5 group min-w-0">
+            {collapsed && !isMobile ? (
+              <div className="w-10 h-10 rounded-xl overflow-hidden border border-emerald-400/30 shadow-md bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center shrink-0">
+                <img src="/romas-logo.jpg" alt="ROMAS" className="w-8 h-8 object-contain grayscale contrast-[3.5] mix-blend-screen" />
               </div>
-            </div>
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 font-heading font-black text-2xl tracking-tighter uppercase group-hover:to-slate-300 transition-colors">CRM</span>
+            ) : (
+              <div className="h-10 rounded-xl overflow-hidden border border-emerald-400/20 shadow-md bg-gradient-to-r from-emerald-500/15 to-teal-500/15 px-3 py-1 flex items-center">
+                <img src="/romas-logo.jpg" alt="ROMAS" className="h-7 w-auto object-contain grayscale contrast-[3.5] mix-blend-screen" />
+              </div>
+            )}
           </Link>
+          {!isMobile && onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+            >
+              {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+            </button>
+          )}
         </div>
         
-        <div className="px-5 mb-6 relative">
-          <div className="absolute inset-x-5 -top-4 h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent opacity-50" />
+        <div className={`${collapsed && !isMobile ? 'px-2.5 mb-4' : 'px-4 mb-5'} relative`}>
+          <div className="absolute inset-x-4 -top-2 h-px bg-gradient-to-r from-transparent via-emerald-800 to-transparent opacity-50" />
           <Button 
-            className="w-full relative overflow-hidden group justify-start gap-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white border-0 shadow-[0_0_20px_rgba(79,70,229,0.25)] hover:shadow-[0_0_25px_rgba(79,70,229,0.4)] py-6 rounded-xl transition-all duration-300 transform hover:-translate-y-[1px]"
+            title="New Lead"
+            className={`w-full relative overflow-hidden group bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white border-0 shadow-[0_0_20px_rgba(5,150,105,0.25)] hover:shadow-[0_0_25px_rgba(5,150,105,0.4)] rounded-xl transition-all duration-300 transform hover:-translate-y-[1px] ${
+              collapsed && !isMobile ? 'justify-center px-0 h-10' : 'justify-start gap-3 py-5'
+            }`}
             onClick={onNewLead}
           >
             <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0)_0%,rgba(255,255,255,0.1)_50%,rgba(255,255,255,0)_100%)] translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
             <div className="flex items-center gap-3 z-10 relative">
-              <div className="p-1.5 bg-white/10 rounded-lg group-hover:scale-110 transition-transform duration-300">
+              <div className={`${collapsed && !isMobile ? 'p-0' : 'p-1.5 bg-white/10 rounded-lg'} group-hover:scale-110 transition-transform duration-300`}>
                 <PlusCircle size={18} strokeWidth={2.5} />
               </div>
-              <span className="text-sm font-heading font-bold tracking-[0.1em]">NEW LEAD</span>
+              {(!collapsed || isMobile) && <span className="text-sm font-heading font-bold tracking-[0.1em]">NEW LEAD</span>}
             </div>
           </Button>
         </div>
 
-      <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:#334155_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-700 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent hover:[&::-webkit-scrollbar-thumb]:bg-slate-600">
-        <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-2 border-l-2 border-indigo-500/50 ml-1 pl-2">Main Menu</div>
+      <nav className={`flex-1 ${collapsed && !isMobile ? 'px-2' : 'px-4'} py-2 space-y-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] [scrollbar-color:#334155_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-700 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent hover:[&::-webkit-scrollbar-thumb]:bg-slate-600`}>
+        {(!collapsed || isMobile) ? (
+          <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-1 border-l-2 border-emerald-500/50 ml-1 pl-2">Main Menu</div>
+        ) : (
+          <div className="my-1.5 border-t border-emerald-950/60" />
+        )}
         {filteredMenu.filter(i => i.name === 'Dashboard' || i.name === 'Reports' || i.name === 'Meeting Checklist' || i.name === 'To Do List' || i.name === 'Other').map((item) => {
           const isActive = location.pathname === item.path;
+          const label = item.name === 'Dashboard' ? 'Home' : item.name;
           return (
-            <Link key={item.path} to={item.path} onClick={onNavItemClick} className="block relative">
+            <Link key={item.path} to={item.path} onClick={onNavItemClick} title={collapsed && !isMobile ? label : undefined} className="block relative">
               {isActive && (
                 <motion.div
                   layoutId="sidebarHighlight"
-                  className="absolute inset-0 bg-indigo-600/15 rounded-xl border border-indigo-500/10"
+                  className="absolute inset-0 bg-emerald-600/15 rounded-xl border border-emerald-500/15"
                   transition={{ type: "spring", stiffness: 350, damping: 28 }}
                 />
               )}
               <div className={`
-                relative flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 z-10
+                relative flex items-center ${collapsed && !isMobile ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'} rounded-xl transition-all duration-200 z-10
                 ${isActive 
                   ? 'text-white font-heading font-semibold' 
                   : 'hover:bg-slate-800/20 text-slate-400 hover:text-slate-200 font-heading font-medium'}
               `}>
-                <item.icon size={20} className={isActive ? 'text-indigo-400' : ''} />
-                <span className="text-sm">{item.name === 'Dashboard' ? 'Home' : item.name}</span>
-                {isActive && (
+                <item.icon size={19} className={isActive ? 'text-emerald-400' : ''} />
+                {(!collapsed || isMobile) && <span className="text-sm">{label}</span>}
+                {isActive && (!collapsed || isMobile) && (
                   <motion.div 
                     layoutId="sidebarActiveDot"
-                    className="ml-auto w-1.5 h-1.5 bg-indigo-400 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.6)]" 
+                    className="ml-auto w-1.5 h-1.5 bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.6)]" 
                   />
                 )}
               </div>
@@ -221,30 +244,34 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick }: { cl
           );
         })}
 
-        <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-8 border-l-2 border-indigo-500/50 ml-1 pl-2">Lead Tracking</div>
+        {(!collapsed || isMobile) ? (
+          <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-6 border-l-2 border-emerald-500/50 ml-1 pl-2">Lead Tracking</div>
+        ) : (
+          <div className="my-2 border-t border-emerald-950/60" />
+        )}
         {pipelineStages.map((item) => {
           const isActive = location.pathname === item.path;
           return (
-            <Link key={item.path} to={item.path} onClick={onNavItemClick} className="block relative">
+            <Link key={item.path} to={item.path} onClick={onNavItemClick} title={collapsed && !isMobile ? item.name : undefined} className="block relative">
               {isActive && (
                 <motion.div
                   layoutId="sidebarHighlight"
-                  className="absolute inset-0 bg-indigo-600/15 rounded-xl border border-indigo-500/10"
+                  className="absolute inset-0 bg-emerald-600/15 rounded-xl border border-emerald-500/15"
                   transition={{ type: "spring", stiffness: 350, damping: 28 }}
                 />
               )}
               <div className={`
-                relative flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 z-10
+                relative flex items-center ${collapsed && !isMobile ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'} rounded-xl transition-all duration-200 z-10
                 ${isActive 
                   ? 'text-white font-heading font-semibold' 
                   : 'hover:bg-slate-800/20 text-slate-400 hover:text-slate-200 font-heading font-medium'}
               `}>
-                <item.icon size={20} className={isActive ? 'text-indigo-400' : ''} />
-                <span className="text-sm">{item.name}</span>
-                {isActive && (
+                <item.icon size={19} className={isActive ? 'text-emerald-400' : ''} />
+                {(!collapsed || isMobile) && <span className="text-sm">{item.name}</span>}
+                {isActive && (!collapsed || isMobile) && (
                   <motion.div 
                     layoutId="sidebarActiveDot"
-                    className="ml-auto w-1.5 h-1.5 bg-indigo-400 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.6)]" 
+                    className="ml-auto w-1.5 h-1.5 bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.6)]" 
                   />
                 )}
               </div>
@@ -253,31 +280,35 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick }: { cl
         })}
 
         {filteredMenu.some(i => i.name !== 'Dashboard' && i.name !== 'Reports' && i.name !== 'Meeting Checklist' && i.name !== 'To Do List' && i.name !== 'Other') && (
-          <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-8 border-l-2 border-indigo-500/50 ml-1 pl-2">Admin</div>
+          (!collapsed || isMobile) ? (
+            <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-6 border-l-2 border-emerald-500/50 ml-1 pl-2">Admin</div>
+          ) : (
+            <div className="my-2 border-t border-emerald-950/60" />
+          )
         )}
         {filteredMenu.filter(i => i.name !== 'Dashboard' && i.name !== 'Reports' && i.name !== 'Meeting Checklist' && i.name !== 'To Do List' && i.name !== 'Other').map((item) => {
           const isActive = location.pathname === item.path;
           return (
-            <Link key={item.path} to={item.path} onClick={onNavItemClick} className="block relative">
+            <Link key={item.path} to={item.path} onClick={onNavItemClick} title={collapsed && !isMobile ? item.name : undefined} className="block relative">
               {isActive && (
                 <motion.div
                   layoutId="sidebarHighlight"
-                  className="absolute inset-0 bg-indigo-600/15 rounded-xl border border-indigo-500/10"
+                  className="absolute inset-0 bg-emerald-600/15 rounded-xl border border-emerald-500/15"
                   transition={{ type: "spring", stiffness: 350, damping: 28 }}
                 />
               )}
               <div className={`
-                relative flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 z-10
+                relative flex items-center ${collapsed && !isMobile ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'} rounded-xl transition-all duration-200 z-10
                 ${isActive 
                   ? 'text-white font-heading font-semibold' 
                   : 'hover:bg-slate-800/20 text-slate-400 hover:text-slate-200 font-heading font-medium'}
               `}>
-                <item.icon size={20} className={isActive ? 'text-indigo-400' : ''} />
-                <span className="text-sm">{item.name}</span>
-                {isActive && (
+                <item.icon size={19} className={isActive ? 'text-emerald-400' : ''} />
+                {(!collapsed || isMobile) && <span className="text-sm">{item.name}</span>}
+                {isActive && (!collapsed || isMobile) && (
                   <motion.div 
                     layoutId="sidebarActiveDot"
-                    className="ml-auto w-1.5 h-1.5 bg-indigo-400 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.6)]" 
+                    className="ml-auto w-1.5 h-1.5 bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.6)]" 
                   />
                 )}
               </div>
@@ -286,31 +317,34 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick }: { cl
         })}
       </nav>
 
-      <div className="p-4 mt-auto border-t border-slate-800 bg-slate-900/50">
-        <div className="flex items-center gap-3 px-2 mb-4">
+      <div className={`${collapsed && !isMobile ? 'p-2.5' : 'p-4'} mt-auto border-t border-emerald-950/60 bg-[#041210]/50`}>
+        <div className={`flex items-center ${collapsed && !isMobile ? 'justify-center mb-2' : 'gap-3 px-2 mb-3'}`}>
           <ProfilePictureDialog>
             <div className="relative group cursor-pointer">
-              <Avatar className="w-10 h-10 ring-2 ring-indigo-500/20 transition-opacity group-hover:opacity-80">
+              <Avatar className="w-9 h-9 ring-2 ring-emerald-500/20 transition-opacity group-hover:opacity-80">
                 {user?.profile_url && <AvatarImage src={getEmbeddableUrl(user.profile_url)} referrerPolicy="no-referrer" alt={user?.name} className="object-cover" />}
-                <AvatarFallback className="bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-heading font-bold">{user?.name?.charAt(0)}</AvatarFallback>
+                <AvatarFallback className="bg-gradient-to-tr from-emerald-600 to-teal-600 text-white font-heading font-bold">{user?.name?.charAt(0)}</AvatarFallback>
               </Avatar>
               <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 rounded-full">
                 <span className="text-[8px] text-white font-bold uppercase tracking-widest text-center leading-tight">View</span>
               </div>
             </div>
           </ProfilePictureDialog>
-          <div className="flex flex-col min-w-0">
-            <span className="text-sm font-heading font-semibold text-white truncate">{user?.name}</span>
-            <span className="text-[10px] font-heading uppercase text-indigo-400 tracking-wider font-bold truncate">{user?.role}</span>
-          </div>
+          {(!collapsed || isMobile) && (
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-heading font-semibold text-white truncate">{user?.name}</span>
+              <span className="text-[10px] font-heading uppercase text-emerald-400 tracking-wider font-bold truncate">{user?.role}</span>
+            </div>
+          )}
         </div>
         <Button 
           variant="ghost" 
-          className="w-full justify-start gap-3 text-slate-500 hover:text-white hover:bg-rose-500/10 hover:text-rose-400 h-11 rounded-xl transition-all duration-200 font-heading font-medium"
+          title={collapsed && !isMobile ? 'Logout' : undefined}
+          className={`w-full ${collapsed && !isMobile ? 'justify-center px-0' : 'justify-start gap-3'} text-slate-500 hover:text-white hover:bg-rose-500/10 hover:text-rose-400 h-10 rounded-xl transition-all duration-200 font-heading font-medium`}
           onClick={logout}
         >
-          <LogOut size={20} />
-          <span className="text-xs uppercase tracking-wider">Logout</span>
+          <LogOut size={19} />
+          {(!collapsed || isMobile) && <span className="text-xs uppercase tracking-wider">Logout</span>}
         </Button>
       </div>
     </div>
@@ -322,6 +356,7 @@ export function Shell({ children }: LayoutProps) {
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const debouncedSearch = useDebounce(searchValue, 300);
   const location = useLocation();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -424,6 +459,96 @@ export function Shell({ children }: LayoutProps) {
     });
   }, [leads]);
 
+  const todayMeetings = useMemo(() => {
+    const todayDMY = formatDateToDMY(new Date());
+    return leads.filter(l => {
+      if (l.meeting_actual_date) return false;
+      const stage = String(l.stage || l.status || '').toUpperCase();
+      const plannedMatch = l.meeting_planned_date && formatDateToDMY(l.meeting_planned_date) === todayDMY;
+      const followupMatch = l.meeting_followup_date && formatDateToDMY(l.meeting_followup_date) === todayDMY;
+      const rescheduleMatch = stage === 'MEETING' && l.reschedule_date && formatDateToDMY(l.reschedule_date) === todayDMY;
+      return Boolean(plannedMatch || followupMatch || rescheduleMatch);
+    });
+  }, [leads]);
+
+  const todayNotifications = useMemo(() => {
+    const map = new Map<string, any>();
+    todayMeetings.forEach((l) => {
+      map.set(String(l.id), { ...l, _notifType: 'MEETING' });
+    });
+    todayFollowups.forEach((l) => {
+      const key = String(l.id);
+      if (!map.has(key)) {
+        map.set(key, { ...l, _notifType: 'FOLLOWUP' });
+      }
+    });
+    return Array.from(map.values());
+  }, [todayMeetings, todayFollowups]);
+
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+    return Notification.permission;
+  });
+
+  const sendMeetingPushNotification = (meetingsList: any[]) => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted' || meetingsList.length === 0) return;
+
+    const todayDMY = formatDateToDMY(new Date());
+    const storageKey = `crm_meeting_push_${todayDMY}`;
+    let pushedIds: string[] = [];
+    try {
+      pushedIds = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    } catch {
+      pushedIds = [];
+    }
+
+    const newMeetings = meetingsList.filter(m => !pushedIds.includes(String(m.id)));
+    if (newMeetings.length === 0) return;
+
+    const partyNames = newMeetings
+      .map(m => m['Party Name'] || m.company_name || 'Client')
+      .slice(0, 3)
+      .join(', ');
+    const extraCount = newMeetings.length > 3 ? ` +${newMeetings.length - 3} more` : '';
+
+    try {
+      const notif = new Notification(`📅 Meeting Today (${newMeetings.length})`, {
+        body: `Scheduled meeting with: ${partyNames}${extraCount}`,
+        icon: '/romas-logo.jpg',
+        tag: `crm-meeting-${todayDMY}`
+      });
+      notif.onclick = () => {
+        window.focus();
+        navigate('/pipeline/meeting');
+        notif.close();
+      };
+      const updatedIds = Array.from(new Set([...pushedIds, ...newMeetings.map(m => String(m.id))]));
+      localStorage.setItem(storageKey, JSON.stringify(updatedIds));
+    } catch (err) {
+      console.error('Push notification failed:', err);
+    }
+  };
+
+  const requestPushPermission = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      toast.error('Push notifications are not supported in this browser.');
+      return;
+    }
+    try {
+      const perm = await Notification.requestPermission();
+      setPushPermission(perm);
+      if (perm === 'granted') {
+        toast.success('Push notifications enabled for today’s meetings!');
+        sendMeetingPushNotification(todayMeetings);
+      } else if (perm === 'denied') {
+        toast.error('Notification permission blocked. Please allow it in browser site settings.');
+      }
+    } catch (err) {
+      console.error('Permission request failed:', err);
+    }
+  };
+
   const [readNotifications, setReadNotifications] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('crm_read_notifications');
@@ -442,19 +567,37 @@ export function Shell({ children }: LayoutProps) {
   };
 
   const unreadCount = useMemo(() => {
-    return todayFollowups.filter(l => !readNotifications.includes(String(l.id))).length;
-  }, [todayFollowups, readNotifications]);
+    return todayNotifications.filter(l => !readNotifications.includes(String(l.id))).length;
+  }, [todayNotifications, readNotifications]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission()
+        .then((perm) => setPushPermission(perm))
+        .catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    if (todayMeetings.length > 0 && pushPermission === 'granted') {
+      sendMeetingPushNotification(todayMeetings);
+    }
+  }, [todayMeetings, pushPermission]);
 
   useEffect(() => {
     if (leads.length > 0 && !hasNotified) {
-      if (todayFollowups.length > 0) {
+      if (todayMeetings.length > 0) {
+        toast.info(`📅 You have ${todayMeetings.length} meeting(s) scheduled for today!`, {
+          duration: 8000
+        });
+      } else if (todayFollowups.length > 0) {
         toast.info(`🔔 You have ${todayFollowups.length} follow-up(s) scheduled for today!`, {
           duration: 8000
         });
       }
       setHasNotified(true);
     }
-  }, [leads, todayFollowups, hasNotified]);
+  }, [leads, todayMeetings, todayFollowups, hasNotified]);
 
   const mobileNavItems = [
     { icon: Home, path: '/', label: 'Home' },
@@ -468,11 +611,15 @@ export function Shell({ children }: LayoutProps) {
     <div className="flex h-screen bg-background overflow-hidden font-sans text-slate-800">
       {/* Desktop Sidebar */}
       <div className="hidden lg:block h-full">
-        <Sidebar onNewLead={() => setIsNewLeadOpen(true)} />
+        <Sidebar 
+          onNewLead={() => setIsNewLeadOpen(true)} 
+          collapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
+        />
       </div>
 
       <main className="flex-1 flex flex-col min-w-0 bg-background relative overflow-hidden">
-        <header className="h-16 lg:h-20 bg-white border-b border-border flex items-center justify-between px-2 sm:px-4 lg:px-8 sticky top-0 z-50 flex-shrink-0 shadow-sm">
+        <header className="h-12 lg:h-14 bg-white border-b border-border flex items-center justify-between px-2 sm:px-4 lg:px-6 sticky top-0 z-50 flex-shrink-0 shadow-sm">
           <div className="flex items-center gap-2 sm:gap-4 lg:gap-0 flex-1">
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
@@ -495,12 +642,12 @@ export function Shell({ children }: LayoutProps) {
             </Sheet>
 
             <div className="max-w-[150px] sm:max-w-md w-full relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
               <Input 
                 placeholder="Search leads..." 
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
-                className="pl-10 pr-10 bg-slate-50/50 border-none text-sm w-full focus-visible:ring-1 focus-visible:ring-indigo-500/20 shadow-none h-10 lg:h-11 rounded-xl"
+                className="pl-9 pr-9 bg-slate-50/50 border-none text-xs w-full focus-visible:ring-1 focus-visible:ring-emerald-500/20 shadow-none h-8 lg:h-9 rounded-xl"
               />
               {searchValue && (
                 <button 
@@ -545,10 +692,10 @@ export function Shell({ children }: LayoutProps) {
                             }
                             navigate(`/pipeline/${finalStage}`);
                           }}
-                          className="flex items-center justify-between p-3 hover:bg-indigo-50/60 rounded-lg cursor-pointer transition-colors group"
+                          className="flex items-center justify-between p-3 hover:bg-emerald-50/60 rounded-lg cursor-pointer transition-colors group"
                         >
                           <div className="flex flex-col min-w-0">
-                            <span className="font-semibold text-slate-800 text-sm truncate group-hover:text-indigo-700 transition-colors">{result.company_name || result['Party Name']}</span>
+                            <span className="font-semibold text-slate-800 text-sm truncate group-hover:text-emerald-700 transition-colors">{result.company_name || result['Party Name']}</span>
                             <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
                               <span className="truncate">{result.contact_person || result['Person Name']}</span>
                               {result.mobile && (
@@ -559,7 +706,7 @@ export function Shell({ children }: LayoutProps) {
                               )}
                             </div>
                           </div>
-                          <Badge className="ml-3 shrink-0 uppercase text-[9px] font-heading bg-indigo-50 text-indigo-700 border-none">
+                          <Badge className="ml-3 shrink-0 uppercase text-[9px] font-heading bg-emerald-50 text-emerald-700 border-none">
                             {result.status?.replace('_', ' ')}
                           </Badge>
                         </div>
@@ -577,7 +724,7 @@ export function Shell({ children }: LayoutProps) {
                 variant="ghost" 
                 size="icon" 
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                className={`text-slate-400 hover:bg-slate-50 hover:text-slate-900 rounded-full relative transition-colors ${isNotificationsOpen ? 'text-indigo-600 bg-slate-50' : ''}`}
+                className={`text-slate-400 hover:bg-slate-50 hover:text-slate-900 rounded-full relative transition-colors ${isNotificationsOpen ? 'text-emerald-600 bg-slate-50' : ''}`}
               >
                 <Bell size={20} />
                 {unreadCount > 0 && (
@@ -594,7 +741,7 @@ export function Shell({ children }: LayoutProps) {
                     {/* Glass card */}
                     <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-300/80 overflow-hidden">
                       {/* Header */}
-                      <div className="bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-4">
+                      <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2.5">
                             <div className="bg-white/20 rounded-xl p-1.5">
@@ -602,28 +749,40 @@ export function Shell({ children }: LayoutProps) {
                             </div>
                             <div>
                               <p className="text-white font-heading font-bold text-sm tracking-wide">Notifications</p>
-                              <p className="text-indigo-200 text-[10px] font-sans">
-                                {unreadCount > 0 ? `${unreadCount} unread follow-up${unreadCount > 1 ? 's' : ''} due today` : 'All caught up!'}
+                              <p className="text-emerald-100 text-[10px] font-sans">
+                                {unreadCount > 0 ? `${unreadCount} reminder${unreadCount > 1 ? 's' : ''} due today` : 'All caught up!'}
                               </p>
                             </div>
                           </div>
-                          <button
-                            onClick={() => setIsNotificationsOpen(false)}
-                            className="text-white/70 hover:text-white hover:bg-white/20 rounded-lg p-1 transition-all"
-                          >
-                            <X size={16} />
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            {pushPermission !== 'granted' && pushPermission !== 'unsupported' && (
+                              <button
+                                type="button"
+                                onClick={requestPushPermission}
+                                className="text-[10px] font-bold uppercase tracking-wider bg-white/20 hover:bg-white/30 text-white px-2 py-1 rounded-lg transition-colors"
+                              >
+                                Enable Push
+                              </button>
+                            )}
+                            <button
+                              onClick={() => setIsNotificationsOpen(false)}
+                              className="text-white/70 hover:text-white hover:bg-white/20 rounded-lg p-1 transition-all"
+                            >
+                              <X size={16} />
+                            </button>
+                          </div>
                         </div>
                       </div>
 
                       {/* Body */}
                       <div className="max-h-80 overflow-y-auto">
-                        {todayFollowups.length > 0 ? (
+                        {todayNotifications.length > 0 ? (
                           <div className="divide-y divide-slate-100">
-                            {todayFollowups.map((l, index) => {
+                            {todayNotifications.map((l, index) => {
                               const partyName = l['Party Name'] || l.company_name || 'Prospect';
                               const spName = l.sales_person_name || l['Sales Person Name'] || l.owner_id || 'Unassigned';
                               const mobile = l['Mobile No. '] || l.mobile || '';
+                              const isMeeting = l._notifType === 'MEETING';
                               const isRead = readNotifications.includes(String(l.id));
                               return (
                                 <div 
@@ -636,21 +795,23 @@ export function Shell({ children }: LayoutProps) {
                                   className={`px-5 py-3.5 transition-all group cursor-pointer relative ${
                                     isRead 
                                       ? 'bg-white hover:bg-slate-50/60 opacity-75' 
-                                      : 'bg-indigo-50/30 hover:bg-indigo-50/60 font-semibold'
+                                      : 'bg-emerald-50/30 hover:bg-emerald-50/60 font-semibold'
                                   }`}
                                 >
                                   {/* Unread indicator dot */}
                                   {!isRead && (
-                                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-indigo-600 rounded-full" />
+                                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-emerald-600 rounded-full" />
                                   )}
                                   <div className="flex gap-3 items-start pl-1">
                                     {/* Icon */}
                                     <div className={`mt-0.5 rounded-xl p-2 shrink-0 transition-colors ${
                                       isRead 
                                         ? 'bg-slate-100 text-slate-500' 
-                                        : 'bg-amber-100 text-amber-600 group-hover:bg-amber-200'
+                                        : isMeeting
+                                          ? 'bg-emerald-100 text-emerald-600 group-hover:bg-emerald-200'
+                                          : 'bg-amber-100 text-amber-600 group-hover:bg-amber-200'
                                     }`}>
-                                      <PhoneCall size={13} />
+                                      {isMeeting ? <Calendar size={13} /> : <PhoneCall size={13} />}
                                     </div>
                                     <div className="flex-1 min-w-0">
                                       <p className={`text-[13px] leading-snug truncate ${
@@ -659,7 +820,7 @@ export function Shell({ children }: LayoutProps) {
                                         {partyName}
                                       </p>
                                       <p className="text-[11px] text-slate-500 font-sans mt-0.5">
-                                        Follow-up by <span className="font-semibold text-indigo-600">{spName}</span>
+                                        {isMeeting ? 'Meeting today' : 'Follow-up'} by <span className="font-semibold text-emerald-600">{spName}</span>
                                       </p>
                                       {mobile && (
                                         <p className="text-[10px] text-slate-400 font-mono mt-1">{mobile}</p>
@@ -667,8 +828,12 @@ export function Shell({ children }: LayoutProps) {
                                     </div>
                                     {/* Badge */}
                                     {!isRead ? (
-                                      <span className="shrink-0 bg-rose-50 text-rose-600 border border-rose-100 text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">
-                                        Today
+                                      <span className={`shrink-0 border text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${
+                                        isMeeting
+                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                          : 'bg-rose-50 text-rose-600 border-rose-100'
+                                      }`}>
+                                        {isMeeting ? 'Meeting' : 'Today'}
                                       </span>
                                     ) : (
                                       <span className="shrink-0 bg-slate-50 text-slate-400 border border-slate-100 text-[9px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full">
@@ -700,7 +865,7 @@ export function Shell({ children }: LayoutProps) {
                         <Link 
                           to="/leads" 
                           onClick={() => setIsNotificationsOpen(false)}
-                          className="text-[10px] text-indigo-600 font-semibold font-heading uppercase tracking-wider cursor-pointer hover:text-indigo-800 transition-colors"
+                          className="text-[10px] text-emerald-600 font-semibold font-heading uppercase tracking-wider cursor-pointer hover:text-emerald-800 transition-colors"
                         >
                           View All Leads →
                         </Link>
@@ -712,9 +877,9 @@ export function Shell({ children }: LayoutProps) {
             </div>
 
             <ProfilePictureDialog>
-              <Avatar className="w-8 h-8 lg:w-9 lg:h-9 cursor-pointer hover:ring-2 hover:ring-indigo-500/20 transition-all">
+              <Avatar className="w-8 h-8 lg:w-9 lg:h-9 cursor-pointer hover:ring-2 hover:ring-emerald-500/20 transition-all">
                 {user?.profile_url && <AvatarImage src={getEmbeddableUrl(user.profile_url)} referrerPolicy="no-referrer" alt={user?.name} className="object-cover" />}
-                <AvatarFallback className="bg-indigo-600 text-white text-[10px] font-bold">
+                <AvatarFallback className="bg-emerald-600 text-white text-[10px] font-bold">
                   {user?.name ? user.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() : 'ME'}
                 </AvatarFallback>
               </Avatar>
@@ -723,21 +888,21 @@ export function Shell({ children }: LayoutProps) {
         </header>
 
         {/* Urgent Attention Notice Banner */}
-        <div className="bg-rose-50/90 border-b border-rose-100 py-2 px-4 lg:px-8 flex items-center justify-between gap-3 text-rose-700 select-none overflow-hidden shrink-0 shadow-sm relative z-10">
-          <div className="flex items-center gap-3 overflow-hidden w-full">
-            <span className="flex items-center gap-1.5 bg-red-600 text-white font-heading font-extrabold text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-md animate-pulse shrink-0">
+        <div className="bg-rose-50/90 border-b border-rose-100 py-1 px-4 lg:px-6 flex items-center justify-between gap-3 text-rose-700 select-none overflow-hidden shrink-0 shadow-sm relative z-10">
+          <div className="flex items-center gap-2.5 overflow-hidden w-full">
+            <span className="flex items-center gap-1.5 bg-red-600 text-white font-heading font-extrabold text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-md animate-pulse shrink-0">
               <span className="w-1.5 h-1.5 bg-white rounded-full animate-ping inline-block"></span>
               NOTICE
             </span>
-            <div className="relative flex-1 overflow-hidden h-7 flex items-center bg-red-50/50 rounded-lg px-2 border border-red-100/50">
-              <div className="whitespace-nowrap font-heading text-xs font-bold uppercase tracking-widest text-red-600 animate-marquee inline-block">
+            <div className="relative flex-1 overflow-hidden h-6 flex items-center bg-red-50/50 rounded-lg px-2 border border-red-100/50">
+              <div className="whitespace-nowrap font-heading text-[11px] font-bold uppercase tracking-widest text-red-600 animate-marquee inline-block">
                 ⚠️ {noticeText} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ⚠️ {noticeText} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ⚠️ {noticeText}
               </div>
             </div>
           </div>
         </div>
 
-        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4 lg:p-8 pb-32 lg:pb-8 bg-slate-50/50">
+        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-3 lg:p-5 pb-28 lg:pb-5 bg-slate-50/50">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -762,17 +927,17 @@ export function Shell({ children }: LayoutProps) {
                   onClick={item.action}
                   className="relative flex flex-col items-center justify-center gap-1 -mt-8"
                 >
-                  <div className="w-14 h-14 bg-indigo-600 rounded-full flex items-center justify-center text-white shadow-lg shadow-indigo-500/40 border-4 border-white">
+                  <div className="w-14 h-14 bg-emerald-600 rounded-full flex items-center justify-center text-white shadow-lg shadow-emerald-500/40 border-4 border-white">
                     <item.icon size={24} />
                   </div>
-                  <span className="text-[10px] font-bold text-indigo-600 absolute bottom-[-16px] uppercase tracking-tight">{item.label}</span>
+                  <span className="text-[10px] font-bold text-emerald-600 absolute bottom-[-16px] uppercase tracking-tight">{item.label}</span>
                 </button>
               );
             }
 
             const isActive = location.pathname === item.path;
             return (
-              <Link key={idx} to={item.path!} className={`flex flex-col items-center justify-center gap-1 flex-1 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`}>
+              <Link key={idx} to={item.path!} className={`flex flex-col items-center justify-center gap-1 flex-1 ${isActive ? 'text-emerald-600' : 'text-slate-400'}`}>
                 <item.icon size={isActive ? 22 : 20} className={isActive ? 'animate-in fade-in zoom-in duration-200' : ''} />
                 <span className={`text-[10px] font-bold uppercase tracking-tight ${isActive ? 'opacity-100' : 'opacity-70'}`}>{item.label}</span>
               </Link>
@@ -780,8 +945,8 @@ export function Shell({ children }: LayoutProps) {
           })}
         </div>
 
-        <footer className="hidden lg:block py-4 px-8 border-t border-border bg-white text-center text-[10px] text-slate-500 font-heading font-medium uppercase tracking-widest">
-          Developed By <span className="text-indigo-600 font-heading font-bold">Deepak Sahu</span>
+        <footer className="hidden lg:block py-2.5 px-6 border-t border-border bg-white text-center text-[10px] text-slate-500 font-heading font-medium uppercase tracking-widest">
+          Developed By <span className="text-emerald-600 font-heading font-bold">Deepak Sahu</span>
         </footer>
       </main>
 

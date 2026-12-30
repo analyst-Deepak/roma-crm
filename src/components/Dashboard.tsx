@@ -44,7 +44,7 @@ import IndiaMap from './IndiaMap';
 import { useGlobalFilter } from '../hooks/useGlobalFilter';
 import { SearchableSelect } from './ui/searchable-select';
 
-const COLORS = ['#6366f1', '#a855f7', '#ec4899', '#f43f5e', '#f59e0b', '#10b981', '#3b82f6'];
+const COLORS = ['#059669', '#0d9488', '#0284c7', '#f43f5e', '#f59e0b', '#10b981', '#3b82f6'];
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -374,8 +374,8 @@ export default function Dashboard() {
   }, [leads]);
 
   const statCards = [
-    { title: 'Total Leads', value: stats?.totalLeads, icon: Users, bgGradient: 'from-blue-50/80 to-indigo-50/30', iconGradient: 'from-blue-500 to-indigo-600', shadowColor: 'shadow-blue-500/20', change: 'Active' },
-    { title: 'Active Leads', value: stats?.activeLeads, icon: Clock, bgGradient: 'from-purple-50/80 to-fuchsia-50/30', iconGradient: 'from-purple-500 to-fuchsia-600', shadowColor: 'shadow-purple-500/20', change: 'In Progress' },
+    { title: 'Total Leads', value: stats?.totalLeads, icon: Users, bgGradient: 'from-emerald-50/80 to-teal-50/30', iconGradient: 'from-emerald-500 to-teal-600', shadowColor: 'shadow-emerald-500/20', change: 'Active' },
+    { title: 'Active Leads', value: stats?.activeLeads, icon: Clock, bgGradient: 'from-cyan-50/80 to-sky-50/30', iconGradient: 'from-cyan-500 to-sky-600', shadowColor: 'shadow-cyan-500/20', change: 'In Progress' },
     { title: 'Lost Leads', value: stats?.closedLeads, icon: XCircle, bgGradient: 'from-rose-50/80 to-orange-50/30', iconGradient: 'from-rose-500 to-orange-500', shadowColor: 'shadow-rose-500/20', change: 'Lost/Inactive' },
     { title: 'Converted Orders', value: stats?.convertedOrders, icon: CheckCircle2, bgGradient: 'from-emerald-50/80 to-teal-50/30', iconGradient: 'from-emerald-500 to-teal-600', shadowColor: 'shadow-emerald-500/20', change: 'Won' },
   ];
@@ -406,8 +406,8 @@ export default function Dashboard() {
           <div className="flex items-center gap-3">
             <h1 className="text-xl lg:text-2xl font-heading font-semibold text-slate-900 tracking-tight">Overview Dashboard</h1>
             {isSyncing && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-sans font-bold uppercase tracking-wider animate-pulse">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-ping" />
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-sans font-bold uppercase tracking-wider animate-pulse">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" />
                 Syncing
               </div>
             )}
@@ -428,7 +428,7 @@ export default function Dashboard() {
             onClick={() => setShowFilters(!showFilters)}
             className={`h-10 px-3 shadow-sm rounded-xl flex items-center justify-center gap-1.5 transition-all shrink-0 ${
               showFilters 
-                ? 'bg-indigo-50 border-indigo-300 text-indigo-600 hover:bg-indigo-100'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-600 hover:bg-emerald-100'
                 : 'bg-white border-border text-slate-500 hover:text-slate-900'
             }`}
           >
@@ -447,9 +447,9 @@ export default function Dashboard() {
             disabled={isSyncing}
             title="Manual Refresh"
           >
-            <RefreshCw size={18} className={isSyncing ? "animate-spin text-indigo-500" : ""} />
+            <RefreshCw size={18} className={isSyncing ? "animate-spin text-emerald-500" : ""} />
           </Button>
-          <Button className="bg-indigo-600 hover:bg-indigo-700 text-white border-0 shadow-md shadow-indigo-500/20 text-[10px] font-heading font-medium uppercase tracking-wider h-10 px-5 rounded-xl shrink-0">Export</Button>
+          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white border-0 shadow-md shadow-emerald-500/20 text-[10px] font-heading font-medium uppercase tracking-wider h-10 px-5 rounded-xl shrink-0">Export</Button>
         </div>
       </div>
 
@@ -458,7 +458,7 @@ export default function Dashboard() {
           <div className="space-y-1.5">
             <Label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-heading">Date Range Preset</Label>
             <Select value={datePreset} onValueChange={handlePresetChange}>
-              <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-indigo-500/20 font-sans text-xs">
+              <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-emerald-500/20 font-sans text-xs">
                 <SelectValue placeholder="Select Preset" />
               </SelectTrigger>
               <SelectContent className="bg-white">
@@ -484,7 +484,7 @@ export default function Dashboard() {
                     updateMonthWiseDates(val, filterYear);
                   }}
                 >
-                  <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-indigo-500/20 font-sans text-xs">
+                  <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-emerald-500/20 font-sans text-xs">
                     <SelectValue placeholder="Select Month" />
                   </SelectTrigger>
                   <SelectContent className="bg-white">
@@ -513,7 +513,7 @@ export default function Dashboard() {
                     updateMonthWiseDates(filterMonth, val);
                   }}
                 >
-                  <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-indigo-500/20 font-sans text-xs">
+                  <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-emerald-500/20 font-sans text-xs">
                     <SelectValue placeholder="Select Year" />
                   </SelectTrigger>
                   <SelectContent className="bg-white">
@@ -574,7 +574,7 @@ export default function Dashboard() {
                     stat.change.startsWith('Active') || stat.change.startsWith('Won') 
                       ? 'text-emerald-600' 
                       : stat.change.startsWith('In') 
-                        ? 'text-indigo-600'
+                        ? 'text-emerald-600'
                         : 'text-rose-600'
                   }`}>
                     {stat.change}
@@ -629,10 +629,10 @@ export default function Dashboard() {
                     type="monotone" 
                     dataKey="leadsCount" 
                     name="New Leads"
-                    stroke="#6366f1" 
+                    stroke="#059669" 
                     strokeWidth={2} 
-                    dot={{ r: 3, fill: '#6366f1' }}
-                    activeDot={{ r: 5, fill: '#6366f1', stroke: '#fff', strokeWidth: 2 }}
+                    dot={{ r: 3, fill: '#059669' }}
+                    activeDot={{ r: 5, fill: '#059669', stroke: '#fff', strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -697,7 +697,7 @@ export default function Dashboard() {
                   <Tooltip 
                     contentStyle={{ backgroundColor: '#fff', border: '2px solid #1e293b', borderRadius: '8px', fontWeight: 'bold', fontFamily: 'Inter, sans-serif' }}
                   />
-                  <Bar dataKey="value" fill="#6366f1" radius={[2, 2, 0, 0]} barSize={30} />
+                  <Bar dataKey="value" fill="#059669" radius={[2, 2, 0, 0]} barSize={30} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -714,7 +714,7 @@ export default function Dashboard() {
                 {recentActivities.length > 0 ? (
                   recentActivities.map((item, i) => (
                     <div key={i} className="flex gap-4 group">
-                      <Avatar className="w-8 h-8 rounded-full shrink-0 border border-slate-600 group-hover:border-indigo-500/50 transition-colors">
+                      <Avatar className="w-8 h-8 rounded-full shrink-0 border border-slate-600 group-hover:border-emerald-500/50 transition-colors">
                         <AvatarImage src={getEmbeddableUrl(avatars[item.rep.toLowerCase().trim()])} referrerPolicy="no-referrer" />
                         <AvatarFallback className="bg-slate-700 text-slate-300 font-bold">
                           <Users size={14} />
@@ -722,7 +722,7 @@ export default function Dashboard() {
                       </Avatar>
                       <div className="flex-1 space-y-0.5">
                         <p className="text-xs text-slate-300 leading-snug font-sans">
-                          <span className="font-semibold text-white">{item.rep}</span> moved <span className="text-slate-100">{item.company}</span> to <span className="text-indigo-400 font-semibold capitalize">{item.action}</span>
+                          <span className="font-semibold text-white">{item.rep}</span> moved <span className="text-slate-100">{item.company}</span> to <span className="text-emerald-400 font-semibold capitalize">{item.action}</span>
                         </p>
                         <p className="text-[10px] text-slate-500 font-sans font-medium italic">{formatDateTime(item.time)}</p>
                       </div>

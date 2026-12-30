@@ -1176,36 +1176,63 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 pb-12">
-      <div className="text-[10px] uppercase font-bold text-slate-600 tracking-widest">
-        Showing {currentRecordCount} {recordCountLabel}
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-heading font-semibold text-slate-900 tracking-tight">
+    <div className="space-y-3 animate-in fade-in duration-500 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div className="text-[10px] uppercase font-bold text-slate-500 tracking-widest leading-none mb-1">
+            Showing {currentRecordCount} {recordCountLabel}
+          </div>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-lg font-heading font-semibold text-slate-900 tracking-tight leading-tight">
+              {isAllStagesView
+                ? 'All Leads & Stage Tracking'
+                : stage 
+                  ? (stage.toLowerCase() === 'closed' ? 'Lost Lead List' : `${stage.charAt(0).toUpperCase() + stage.slice(1).replace('-', ' ')} List`) 
+                  : 'Lead Management'}
+            </h2>
+            {isSyncing && (
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-sans font-bold uppercase tracking-wider animate-pulse">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" />
+                Syncing
+              </div>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-500 font-sans font-medium tracking-tight mt-0.5">
             {isAllStagesView
-              ? 'All Leads & Stage Tracking'
-              : stage 
-                ? (stage.toLowerCase() === 'closed' ? 'Lost Lead List' : `${stage.charAt(0).toUpperCase() + stage.slice(1).replace('-', ' ')} List`) 
-                : 'Lead Management'}
-          </h2>
-          {isSyncing && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-sans font-bold uppercase tracking-wider animate-pulse">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-ping" />
-              Syncing
-            </div>
-          )}
+              ? `Master view tracking all leads across all pipeline stages with real-time stage status and milestone dates.`
+              : `Manage and track leads in the ${stage?.toLowerCase() === 'closed' ? 'lost' : (stage || 'total')} pipeline.`}
+          </p>
         </div>
-        <p className="text-xs text-slate-600 font-sans font-medium tracking-tight">
-          {isAllStagesView
-            ? `Master view tracking all leads across all pipeline stages with real-time stage status and milestone dates.`
-            : `Manage and track leads in the ${stage?.toLowerCase() === 'closed' ? 'lost' : (stage || 'total')} pipeline.`}
-        </p>
+
+        {hasHistoryTab && (
+          <Tabs
+            value={stageTab}
+            onValueChange={(value) => {
+              setStageTab(value as 'active' | 'history');
+              table.setPageIndex(0);
+            }}
+            className="w-fit shrink-0"
+          >
+            <TabsList className="h-8 rounded-xl bg-white border border-border p-0.5 shadow-sm">
+              <TabsTrigger
+                value="active"
+                className="rounded-lg px-3 py-1 text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+              >
+                Pending
+              </TabsTrigger>
+              <TabsTrigger
+                value="history"
+                className="rounded-lg px-3 py-1 text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-emerald-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
+              >
+                History
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
       </div>
 
       {isAllStagesView && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
           {[
             { id: 'ALL', label: 'All Leads', count: stageCounts.ALL },
             { id: 'lead', label: 'Lead', count: stageCounts.lead },
@@ -1224,14 +1251,14 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
                   setSelectedStageFilter(st.id);
                   table.setPageIndex(0);
                 }}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer shadow-xs ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-heading font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer shadow-xs ${
                   isSelected
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20 ring-2 ring-indigo-600/30'
+                    ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/20 ring-1 ring-emerald-600/30'
                     : 'bg-white hover:bg-slate-50 text-slate-600 border border-slate-200'
                 }`}
               >
                 <span>{st.label}</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold ${
                   isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                 }`}>
                   {st.count || 0}
@@ -1242,47 +1269,18 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
         </div>
       )}
 
-      {hasHistoryTab && (
-        <Tabs
-          value={stageTab}
-          onValueChange={(value) => {
-            setStageTab(value as 'active' | 'history');
-            table.setPageIndex(0);
-          }}
-          className="w-fit"
-        >
-          <TabsList className="h-10 rounded-xl bg-white border border-border p-1 shadow-sm">
-            <TabsTrigger
-              value="active"
-              className="rounded-lg px-4 text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
-            >
-              Pending
-            </TabsTrigger>
-            <TabsTrigger
-              value="history"
-              className="rounded-lg px-4 text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-sm"
-            >
-              History
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      )}
-
-
-
-
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:max-w-2xl">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:max-w-2xl">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600" size={18} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
           <Input
             placeholder="Search leads..."
             value={globalFilter}
             onChange={(e) => setGlobalFilter(e.target.value)}
-            className="pl-10 bg-white border-border text-slate-900 font-sans text-sm h-11 sm:h-10 shadow-sm focus-visible:ring-indigo-500/20 rounded-xl"
+            className="pl-9 bg-white border-border text-slate-900 font-sans text-xs h-9 shadow-sm focus-visible:ring-emerald-500/20 rounded-xl"
           />
         </div>
-        <div className="w-full sm:w-64 z-[60] relative">
+        <div className="w-full sm:w-60 z-[60] relative">
           <SearchableSelect 
             value={selectedSalesPerson} 
             onValueChange={setSelectedSalesPerson}
@@ -1291,20 +1289,20 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
           />
         </div>
       </div>
-      <div className="flex gap-2 w-full sm:w-auto">
+      <div className="flex gap-1.5 w-full sm:w-auto">
         <Button 
           variant={showFilters || activeFiltersCount > 0 ? "default" : "outline"}
           onClick={() => setShowFilters(prev => !prev)}
-          className={`h-11 sm:h-10 shadow-sm grow sm:grow-0 flex items-center justify-center gap-1.5 px-3 rounded-xl transition-all ${
+          className={`h-9 shadow-sm grow sm:grow-0 flex items-center justify-center gap-1.5 px-3 rounded-xl transition-all ${
             showFilters || activeFiltersCount > 0
-              ? 'bg-indigo-50 border-indigo-300 text-indigo-600 hover:bg-indigo-100'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-600 hover:bg-emerald-100'
               : 'bg-white border-border text-slate-500 hover:text-slate-900'
           }`}
         >
-          <Filter size={18} />
+          <Filter size={15} />
           <span className="hidden leading-none sm:inline text-xs font-semibold">Filters</span>
           {activeFiltersCount > 0 && (
-            <span className="bg-indigo-600 text-white text-[10px] rounded-full h-4 min-w-4 px-1 flex items-center justify-center font-bold">
+            <span className="bg-emerald-600 text-white text-[10px] rounded-full h-4 min-w-4 px-1 flex items-center justify-center font-bold">
               {activeFiltersCount}
             </span>
           )}
@@ -1312,16 +1310,16 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
         <Button 
           variant="outline" 
           size="icon" 
-          className="bg-white border-border text-slate-600 hover:text-slate-900 shadow-sm grow sm:grow-0 h-11 sm:h-10"
+          className="bg-white border-border text-slate-600 hover:text-slate-900 shadow-sm grow sm:grow-0 h-9 w-9 rounded-xl"
           onClick={handleDownloadCSV}
           title="Download CSV"
         >
-          <Download size={18} />
+          <Download size={16} />
         </Button>
         <Button 
           variant="outline" 
           size="icon" 
-          className="bg-white border-border text-slate-600 hover:text-slate-900 shadow-sm grow sm:grow-0 h-11 sm:h-10"
+          className="bg-white border-border text-slate-600 hover:text-slate-900 shadow-sm grow sm:grow-0 h-9 w-9 rounded-xl"
           onClick={() => {
             setIsSyncing(true);
             window.dispatchEvent(new CustomEvent('crm_leads_refresh'));
@@ -1330,13 +1328,13 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
           disabled={isSyncing}
           title="Manual Refresh"
         >
-          <RefreshCw size={18} className={isSyncing ? "animate-spin text-indigo-500" : ""} />
+          <RefreshCw size={16} className={isSyncing ? "animate-spin text-emerald-500" : ""} />
         </Button>
         <Button 
           onClick={() => setIsNewLeadDialogOpen(true)}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white border-0 shadow-md shadow-indigo-500/20 font-heading font-medium text-[10px] uppercase tracking-widest gap-2 grow sm:grow-0 h-11 sm:h-10 px-6"
+          className="bg-emerald-600 hover:bg-emerald-700 text-white border-0 shadow-md shadow-emerald-500/20 font-heading font-medium text-[10px] uppercase tracking-widest gap-1.5 grow sm:grow-0 h-9 px-4 rounded-xl"
         >
-          <Plus size={16} />
+          <Plus size={15} />
           <span className="hidden sm:inline">Add Lead</span>
           <span className="sm:hidden">Add</span>
         </Button>
@@ -1344,11 +1342,11 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
     </div>
 
     {showFilters && (
-      <div className="bg-slate-50/50 border border-slate-300/85 rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-in slide-in-from-top-4 duration-300">
-        <div className="space-y-1.5">
+      <div className="bg-slate-50/50 border border-slate-300/85 rounded-xl p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 animate-in slide-in-from-top-4 duration-300">
+        <div className="space-y-1">
           <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-heading">Lead Source</label>
           <Select value={selectedSource} onValueChange={setSelectedSource}>
-            <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-indigo-500/20 font-sans text-xs">
+            <SelectTrigger className="bg-white border-border text-slate-900 h-9 rounded-xl shadow-sm focus:ring-emerald-500/20 font-sans text-xs">
               <SelectValue placeholder="All Sources" />
             </SelectTrigger>
             <SelectContent className="bg-white">
@@ -1360,10 +1358,10 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
           </Select>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-heading">Product / Item</label>
           <Select value={selectedProduct} onValueChange={setSelectedProduct}>
-            <SelectTrigger className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus:ring-indigo-500/20 font-sans text-xs">
+            <SelectTrigger className="bg-white border-border text-slate-900 h-9 rounded-xl shadow-sm focus:ring-emerald-500/20 font-sans text-xs">
               <SelectValue placeholder="All Products" />
             </SelectTrigger>
             <SelectContent className="bg-white">
@@ -1375,24 +1373,24 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
           </Select>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-heading">From Date (Timestamp)</label>
           <Input 
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus-visible:ring-indigo-500/20 font-sans text-xs"
+            className="bg-white border-border text-slate-900 h-9 rounded-xl shadow-sm focus-visible:ring-emerald-500/20 font-sans text-xs"
           />
         </div>
 
-        <div className="space-y-1.5 flex flex-col justify-between">
-          <div className="space-y-1.5">
+        <div className="space-y-1 flex flex-col justify-between">
+          <div className="space-y-1">
             <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-heading">To Date (Timestamp)</label>
             <Input 
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="bg-white border-border text-slate-900 h-10 rounded-xl shadow-sm focus-visible:ring-indigo-500/20 font-sans text-xs"
+              className="bg-white border-border text-slate-900 h-9 rounded-xl shadow-sm focus-visible:ring-emerald-500/20 font-sans text-xs"
             />
           </div>
         </div>
@@ -1423,14 +1421,14 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
       onSuccess={fetchData} 
     />
 
-    <div className="rounded-2xl border border-border bg-white overflow-hidden shadow-sm">
+    <div className="rounded-xl border border-border bg-white overflow-hidden shadow-sm">
       <div className="hidden md:block overflow-x-auto text-slate-900">
         <Table>
-        <TableHeader className="bg-slate-50 border-b-2 border-slate-100">
+        <TableHeader className="bg-slate-50 border-b border-slate-200">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id} className="hover:bg-transparent border-none">
               {headerGroup.headers.map((header) => (
-                <TableHead key={header.id} className={`text-slate-700 font-heading font-semibold uppercase text-[11px] tracking-widest py-5 h-14 ${(header.column.columnDef.meta as any)?.className || ''}`}>
+                <TableHead key={header.id} className={`text-slate-700 font-heading font-semibold uppercase text-[10px] tracking-widest py-2.5 h-10 ${(header.column.columnDef.meta as any)?.className || ''}`}>
                   {header.isPlaceholder
                     ? null
                     : flexRender(header.column.columnDef.header, header.getContext())}
@@ -1444,8 +1442,8 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
             [1, 2, 3, 4, 5].map((i) => (
               <TableRow key={i}>
                 {columns.map((col: any, index) => (
-                  <TableCell key={index} className={`py-4 ${col.meta?.className || ''}`}>
-                    <Skeleton className="h-6 w-full rounded" />
+                  <TableCell key={index} className={`py-2.5 ${col.meta?.className || ''}`}>
+                    <Skeleton className="h-5 w-full rounded" />
                   </TableCell>
                 ))}
               </TableRow>
@@ -1458,7 +1456,7 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
                 onClick={() => setSelectedLead(row.original)}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className={`py-4 ${(cell.column.columnDef.meta as any)?.className || ''}`}>
+                  <TableCell key={cell.id} className={`py-2 ${(cell.column.columnDef.meta as any)?.className || ''}`}>
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
@@ -1466,7 +1464,7 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={columns.length} className="h-40 text-center py-8">
+              <TableCell colSpan={columns.length} className="h-24 text-center py-4">
                 <div className="flex flex-col items-center justify-center space-y-2">
                   <span className="text-slate-600 italic text-sm font-medium">{emptyMessage}</span>
                   {activeFiltersCount > 0 && (

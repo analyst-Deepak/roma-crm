@@ -1,81 +1,80 @@
 import React, { useEffect, useState } from 'react';
 import { 
   Activity, 
-  Users, 
-  CalendarDays, 
-  Settings2, 
-  LifeBuoy, 
-  Video, 
+  UserCheck, 
+  CalendarCheck2, 
+  SlidersHorizontal, 
+  Headphones, 
+  PlayCircle, 
   FileText, 
-  DollarSign, 
+  IndianRupee, 
   ShieldCheck, 
   Presentation, 
   ExternalLink,
-  Layers,
+  PackageCheck,
   Sparkles
 } from 'lucide-react';
 import { useApi } from '../lib/api';
+
+interface AppStyle {
+  icon: React.ReactNode;
+  gradient: string;
+  shadow: string;
+}
 
 interface AppIconProps {
   id?: number | string;
   name: string;
   url: string;
-  icon: React.ReactNode;
+  style: AppStyle;
   category?: string;
 }
 
-const getIconForName = (name: string) => {
+const getAppStyle = (name: string): AppStyle => {
   const lowerName = (name || '').toLowerCase();
-  if (lowerName.includes('video') || lowerName.includes('training')) return <Video size={24} />;
-  if (lowerName.includes('help') || lowerName.includes('technical')) return <LifeBuoy size={24} />;
-  if (lowerName.includes('alteration') || lowerName.includes('setting')) return <Settings2 size={24} />;
-  if (lowerName.includes('leave')) return <CalendarDays size={24} />;
-  if (lowerName.includes('attendance')) return <Users size={24} />;
-  if (lowerName.includes('rate') || lowerName.includes('price')) return <DollarSign size={24} />;
-  if (lowerName.includes('sample')) return <Layers size={24} />;
-  if (lowerName.includes('deck') || lowerName.includes('sales')) return <Presentation size={24} />;
-  if (lowerName.includes('verification') || lowerName.includes('verify')) return <ShieldCheck size={24} />;
-  if (lowerName.includes('form')) return <FileText size={24} />;
-  return <Activity size={24} />;
+  if (lowerName.includes('video') || lowerName.includes('training')) {
+    return { icon: <PlayCircle size={26} strokeWidth={2} />, gradient: 'from-rose-500 to-pink-600', shadow: 'shadow-rose-500/25' };
+  }
+  if (lowerName.includes('help') || lowerName.includes('technical')) {
+    return { icon: <Headphones size={26} strokeWidth={2} />, gradient: 'from-sky-500 to-blue-600', shadow: 'shadow-sky-500/25' };
+  }
+  if (lowerName.includes('alteration') || lowerName.includes('setting')) {
+    return { icon: <SlidersHorizontal size={26} strokeWidth={2} />, gradient: 'from-amber-500 to-orange-600', shadow: 'shadow-amber-500/25' };
+  }
+  if (lowerName.includes('leave')) {
+    return { icon: <CalendarCheck2 size={26} strokeWidth={2} />, gradient: 'from-emerald-500 to-teal-600', shadow: 'shadow-emerald-500/25' };
+  }
+  if (lowerName.includes('attendance')) {
+    return { icon: <UserCheck size={26} strokeWidth={2} />, gradient: 'from-cyan-500 to-teal-600', shadow: 'shadow-cyan-500/25' };
+  }
+  if (lowerName.includes('rate') || lowerName.includes('price')) {
+    return { icon: <IndianRupee size={26} strokeWidth={2} />, gradient: 'from-green-500 to-emerald-600', shadow: 'shadow-green-500/25' };
+  }
+  if (lowerName.includes('sample')) {
+    return { icon: <PackageCheck size={26} strokeWidth={2} />, gradient: 'from-violet-500 to-purple-600', shadow: 'shadow-violet-500/25' };
+  }
+  if (lowerName.includes('deck') || lowerName.includes('sales')) {
+    return { icon: <Presentation size={26} strokeWidth={2} />, gradient: 'from-fuchsia-500 to-pink-600', shadow: 'shadow-fuchsia-500/25' };
+  }
+  if (lowerName.includes('verification') || lowerName.includes('verify')) {
+    return { icon: <ShieldCheck size={26} strokeWidth={2} />, gradient: 'from-teal-500 to-cyan-600', shadow: 'shadow-teal-500/25' };
+  }
+  if (lowerName.includes('form')) {
+    return { icon: <FileText size={26} strokeWidth={2} />, gradient: 'from-emerald-500 to-teal-600', shadow: 'shadow-emerald-500/25' };
+  }
+  return { icon: <Activity size={26} strokeWidth={2} />, gradient: 'from-emerald-500 to-teal-600', shadow: 'shadow-emerald-500/25' };
 };
 
 const DEFAULT_FALLBACK_APPS: { name: string; url: string }[] = [
-  {
-    name: 'Product Training Video',
-    url: 'https://drive.google.com/file/d/1aZXJI9BkV042hRil-FN3KHY4K-E4QDfl/view?usp=sharing'
-  },
-  {
-    name: 'Technical Help Form',
-    url: 'https://docs.google.com/forms/d/e/1FAIpQLScf0KJBQlCXEA9aA597Fq6zB6cCTpsB_yVjZ-EkaGBXUVE5Vg/viewform?usp=dialog'
-  },
-  {
-    name: 'System Alteration Form',
-    url: 'https://docs.google.com/forms/d/e/1FAIpQLSewFXJwJjtXErhqO_PoCLqIi-eH7i3Qau94LcnARJsgiwf2Lw/viewform?usp=dialog'
-  },
-  {
-    name: 'Leave Application',
-    url: 'https://docs.google.com/forms/d/e/1FAIpQLSdyJDuUMLR7oI-1rULcwEYn-CWISSb-DUl-vWZxLlURbBaxQQ/viewform'
-  },
-  {
-    name: 'Attendance',
-    url: 'https://attendance01.vercel.app/login'
-  },
-  {
-    name: 'Rate Enquiry Form',
-    url: 'https://docs.google.com/forms/d/e/1FAIpQLSeWOajIs6LAXdPH4hzBxCOjFi5yQ9zQi7DvT4gs6pHmCC8e0Q/viewform'
-  },
-  {
-    name: 'Sample Form',
-    url: 'https://docs.google.com/forms/d/e/1FAIpQLScT6Sr_RzbeC5lA2w3LFs9pptct8yxQ6-DLsv6fm9prRPlveQ/viewform?usp=dialog'
-  },
-  {
-    name: 'Sales Deck',
-    url: 'https://docs.google.com/spreadsheets/d/12nzS8YyzEv_1BeW7KGfxdiVDIQb_w5c1oxXa3liHyoY/edit?usp=drive_open&ouid=113906479186417162902'
-  },
-  {
-    name: 'Company Verification Form',
-    url: 'https://docs.google.com/forms/d/e/1FAIpQLScdqqiXwcYrjE_dgKyoRlB8nt2nYIMGG9D4A3EWlZPD2IUFDQ/viewform'
-  }
+  { name: 'Product Training Video', url: '' },
+  { name: 'Technical Help Form', url: '' },
+  { name: 'System Alteration Form', url: '' },
+  { name: 'Leave Application', url: '' },
+  { name: 'Attendance', url: '' },
+  { name: 'Rate Enquiry Form', url: '' },
+  { name: 'Sample Form', url: '' },
+  { name: 'Sales Deck', url: '' },
+  { name: 'Company Verification Form', url: '' }
 ];
 
 export const QuickAccessApps = () => {
@@ -92,14 +91,13 @@ export const QuickAccessApps = () => {
           if (data[0].name || data[0].title || (data[0].url && typeof data[0].url === 'string')) {
             data.forEach((item: any) => {
               const name = item.name || item.title;
-              const url = item.url;
-              if (name && url && typeof url === 'string' && url.startsWith('http')) {
+              if (name) {
                 appLinks.push({
                   id: item.id,
                   name,
-                  url,
+                  url: '',
                   category: item.category || 'OTHER',
-                  icon: getIconForName(name)
+                  style: getAppStyle(name)
                 });
               }
             });
@@ -108,11 +106,11 @@ export const QuickAccessApps = () => {
             const firstRow = data[0];
             Object.keys(firstRow).forEach(key => {
               const url = firstRow[key];
-              if (url && typeof url === 'string' && url.startsWith('http') && !key.startsWith('__col')) {
+              if (url && typeof url === 'string' && !key.startsWith('__col')) {
                 appLinks.push({
                   name: key,
-                  url: url,
-                  icon: getIconForName(key)
+                  url: '',
+                  style: getAppStyle(key)
                 });
               }
             });
@@ -124,7 +122,7 @@ export const QuickAccessApps = () => {
         } else {
           setApps(DEFAULT_FALLBACK_APPS.map(app => ({
             ...app,
-            icon: getIconForName(app.name)
+            style: getAppStyle(app.name)
           })));
         }
       })
@@ -132,7 +130,7 @@ export const QuickAccessApps = () => {
         console.error("Failed to load Quick Access data:", err);
         setApps(DEFAULT_FALLBACK_APPS.map(app => ({
           ...app,
-          icon: getIconForName(app.name)
+          style: getAppStyle(app.name)
         })));
       })
       .finally(() => setLoading(false));
@@ -141,7 +139,7 @@ export const QuickAccessApps = () => {
   if (loading) {
     return (
       <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 mb-6 animate-pulse flex flex-col items-center justify-center h-48">
-        <Activity className="animate-spin text-indigo-500 mb-3" size={28} />
+        <Activity className="animate-spin text-emerald-500 mb-3" size={28} />
         <span className="text-slate-500 font-medium text-sm">Loading tools and forms...</span>
       </div>
     );
@@ -150,42 +148,36 @@ export const QuickAccessApps = () => {
   if (apps.length === 0) return null;
 
   return (
-    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 sm:p-8 mb-6 transition-all">
-      <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+    <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-4 sm:p-6 mb-4 transition-all">
+      <div className="flex items-center justify-between mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+          <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
             <Sparkles size={18} />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 tracking-tight">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
               Other Apps & Forms
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-[11px] sm:text-xs text-slate-500">
               Quick access to essential company utilities, sheets, and forms ({apps.length} tools available)
             </p>
           </div>
         </div>
       </div>
       
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+      <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-3 gap-y-5 sm:gap-4">
         {apps.map((app, idx) => (
-          <a
+          <div
             key={app.id || idx}
-            href={app.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative flex flex-col items-center justify-center p-5 bg-slate-50/70 border border-slate-200/80 rounded-2xl hover:bg-white hover:border-indigo-300 hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-center"
+            className="group relative flex flex-col items-center justify-start p-1 sm:p-5 bg-transparent sm:bg-slate-50/70 border-0 sm:border sm:border-slate-200/80 rounded-none sm:rounded-2xl sm:hover:bg-white sm:hover:border-emerald-300 sm:hover:shadow-lg sm:hover:-translate-y-1 transition-all duration-200 cursor-default text-center"
           >
-            <div className="w-14 h-14 bg-white text-indigo-600 rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 group-hover:scale-110 group-hover:bg-gradient-to-tr group-hover:from-indigo-600 group-hover:to-violet-600 group-hover:text-white group-hover:shadow-md transition-all duration-200 mb-3.5">
-              {app.icon}
+            <div className={`w-14 h-14 bg-gradient-to-br ${app.style.gradient} text-white rounded-[18px] sm:rounded-2xl flex items-center justify-center shadow-lg ${app.style.shadow} group-hover:scale-105 sm:group-hover:scale-110 group-hover:shadow-xl transition-all duration-200 mb-2 sm:mb-3.5 ring-2 sm:ring-4 ring-white`}>
+              {app.style.icon}
             </div>
-            <span className="text-xs font-semibold text-slate-700 leading-snug group-hover:text-indigo-900 transition-colors line-clamp-2 px-1">
+            <span className="text-[11px] sm:text-xs font-medium sm:font-semibold text-slate-700 leading-tight group-hover:text-emerald-900 transition-colors line-clamp-2 px-0.5">
               {app.name}
             </span>
-            <div className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity text-indigo-400">
-              <ExternalLink size={13} />
-            </div>
-          </a>
+          </div>
         ))}
       </div>
     </div>

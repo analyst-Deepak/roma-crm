@@ -63,7 +63,7 @@ export default function LoginPage() {
     <div className="min-h-screen w-full flex bg-white font-sans overflow-hidden">
       
       {/* Left Panel - Branding (Hidden on Mobile) */}
-      <div className="hidden lg:flex w-1/2 bg-[#09090b] relative flex-col justify-between p-12 overflow-hidden">
+      <div className="hidden lg:flex w-1/2 bg-gradient-to-br from-[#0a2e26] via-[#07221c] to-[#051814] relative flex-col justify-between p-12 overflow-hidden">
         {/* Dynamic Abstract Background */}
         <div className="absolute inset-0 z-0">
           <motion.div 
@@ -72,7 +72,7 @@ export default function LoginPage() {
               opacity: [0.3, 0.5, 0.3],
             }}
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-indigo-600/30 blur-[120px] rounded-full mix-blend-screen" 
+            className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-emerald-600/30 blur-[120px] rounded-full mix-blend-screen" 
           />
           <motion.div 
             animate={{ 
@@ -80,7 +80,7 @@ export default function LoginPage() {
               opacity: [0.2, 0.4, 0.2],
             }}
             transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-            className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-cyan-600/20 blur-[120px] rounded-full mix-blend-screen" 
+            className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-teal-500/25 blur-[120px] rounded-full mix-blend-screen" 
           />
         </div>
         
@@ -94,10 +94,9 @@ export default function LoginPage() {
           transition={{ duration: 0.8, ease: "easeOut" }}
           className="z-10 flex items-center gap-3"
         >
-          <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/40 border border-indigo-400/20">
-            <LayoutDashboard className="text-white" size={20} />
+          <div className="h-11 rounded-xl overflow-hidden border border-emerald-400/25 shadow-lg bg-gradient-to-r from-emerald-500/20 to-teal-500/20 backdrop-blur-md px-3.5 py-1.5 flex items-center">
+            <img src="/romas-logo.jpg" alt="ROMAS" className="h-8 w-auto object-contain grayscale contrast-[3.5] mix-blend-screen" />
           </div>
-          <span className="text-white font-heading font-black text-2xl tracking-widest uppercase">CRM</span>
         </motion.div>
 
         {/* Main Content & Text Animation */}
@@ -111,7 +110,7 @@ export default function LoginPage() {
           >
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-5xl xl:text-6xl font-black text-white leading-[1.1] font-heading uppercase tracking-tight">
               <motion.span variants={fadeUpVariant}>Accelerate</motion.span>
-              <motion.span variants={fadeUpVariant} className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Your Sales</motion.span>
+              <motion.span variants={fadeUpVariant} className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">Your Sales</motion.span>
               <motion.span variants={fadeUpVariant}>Pipeline.</motion.span>
             </div>
           </motion.div>
@@ -143,7 +142,7 @@ export default function LoginPage() {
                 whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.1)" }}
                 className="flex items-center gap-3 p-3 bg-white/5 rounded-xl border border-white/5 backdrop-blur-md cursor-pointer transition-colors"
               >
-                <div className="p-2 bg-indigo-500/20 rounded-lg"><item.icon className="text-indigo-400" size={18} /></div>
+                <div className="p-2 bg-emerald-500/20 rounded-lg"><item.icon className="text-emerald-400" size={18} /></div>
                 <span className="text-slate-200 text-sm font-semibold uppercase tracking-wider">{item.label}</span>
               </motion.div>
             ))}
@@ -167,7 +166,7 @@ export default function LoginPage() {
                   initial={{ height: 0 }}
                   animate={{ height: `${height}%` }}
                   transition={{ duration: 1, delay: 1 + (i * 0.1) }}
-                  className="flex-1 bg-indigo-500 rounded-sm opacity-80"
+                  className="flex-1 bg-emerald-500 rounded-sm opacity-80"
                 />
               ))}
             </div>
@@ -185,14 +184,14 @@ export default function LoginPage() {
             <span className="text-xs font-bold uppercase tracking-wider">Enterprise Security</span>
           </div>
           <p className="text-xs text-slate-500 font-bold uppercase tracking-[0.2em]">
-            Developed By <span className="text-indigo-400">Deepak Sahu</span>
+            Developed By <span className="text-emerald-400">Deepak Sahu</span>
           </p>
         </motion.div>
       </div>
 
       {/* Right Panel - Login Form (Desktop Only with Clean White Theme 3D Elements) */}
       <div 
-        className="hidden lg:flex lg:w-1/2 items-center justify-center p-4 sm:p-8 bg-gradient-to-br from-[#f8faff] via-[#f1f4fd] to-[#eef2fc] relative min-h-screen overflow-hidden select-none"
+        className="hidden lg:flex lg:w-1/2 items-center justify-center p-4 sm:p-8 bg-gradient-to-br from-[#f6fefc] via-[#eefbf7] to-[#e7f8f3] relative min-h-screen overflow-hidden select-none"
         style={{ perspective: '1200px' }}
       >
         {/* 3D Background Glowing Mesh Orbs & Light Pillars */}
@@ -206,7 +205,7 @@ export default function LoginPage() {
               opacity: [0.45, 0.7, 0.45],
             }}
             transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -top-[15%] -right-[10%] w-[520px] h-[520px] bg-gradient-to-br from-indigo-200/60 via-purple-200/40 to-transparent blur-[100px] rounded-full"
+            className="absolute -top-[15%] -right-[10%] w-[520px] h-[520px] bg-gradient-to-br from-emerald-200/60 via-teal-200/40 to-transparent blur-[100px] rounded-full"
           />
           {/* Animated 3D Light Orb 2 */}
           <motion.div 
@@ -217,14 +216,14 @@ export default function LoginPage() {
               opacity: [0.35, 0.6, 0.35],
             }}
             transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-            className="absolute -bottom-[15%] -left-[10%] w-[480px] h-[480px] bg-gradient-to-tr from-cyan-200/60 via-blue-200/40 to-transparent blur-[100px] rounded-full"
+            className="absolute -bottom-[15%] -left-[10%] w-[480px] h-[480px] bg-gradient-to-tr from-teal-200/60 via-cyan-200/40 to-transparent blur-[100px] rounded-full"
           />
 
           {/* 3D Floating Isometric Grid Plane (Light Theme) */}
           <div 
             className="absolute inset-0 opacity-[0.06]"
             style={{
-              backgroundImage: 'linear-gradient(to right, #4f46e5 1px, transparent 1px), linear-gradient(to bottom, #4f46e5 1px, transparent 1px)',
+              backgroundImage: 'linear-gradient(to right, #059669 1px, transparent 1px), linear-gradient(to bottom, #059669 1px, transparent 1px)',
               backgroundSize: '44px 44px',
               transform: 'rotateX(55deg) translateY(-20%) scale(1.5)',
               transformOrigin: '50% 0%',
@@ -236,30 +235,30 @@ export default function LoginPage() {
             <motion.div 
               animate={{ rotateZ: 360, rotateX: [65, 75, 65] }}
               transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-0 rounded-full border border-indigo-400/30 border-dashed"
+              className="absolute inset-0 rounded-full border border-emerald-400/30 border-dashed"
               style={{ transformStyle: 'preserve-3d' }}
             />
             <motion.div 
               animate={{ rotateZ: -360, rotateY: [60, 70, 60] }}
               transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-8 rounded-full border border-cyan-400/30 border-dotted"
+              className="absolute inset-8 rounded-full border border-teal-400/30 border-dotted"
               style={{ transformStyle: 'preserve-3d' }}
             />
             <motion.div 
               animate={{ rotateZ: 360, rotateX: [45, 55, 45], rotateY: [30, 40, 30] }}
               transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-16 rounded-full border border-purple-300/30"
+              className="absolute inset-16 rounded-full border border-cyan-300/30"
               style={{ transformStyle: 'preserve-3d' }}
             />
           </div>
 
           {/* Floating 3D Micro Crystals / Bubbles */}
           {[
-            { top: '15%', left: '18%', size: 10, delay: 0, dur: 5, color: 'bg-indigo-300/70 border border-indigo-200' },
-            { top: '22%', right: '14%', size: 8, delay: 1, dur: 7, color: 'bg-cyan-300/70 border border-cyan-200' },
-            { bottom: '20%', left: '12%', size: 12, delay: 2, dur: 6, color: 'bg-purple-300/70 border border-purple-200' },
+            { top: '15%', left: '18%', size: 10, delay: 0, dur: 5, color: 'bg-emerald-300/70 border border-emerald-200' },
+            { top: '22%', right: '14%', size: 8, delay: 1, dur: 7, color: 'bg-teal-300/70 border border-teal-200' },
+            { bottom: '20%', left: '12%', size: 12, delay: 2, dur: 6, color: 'bg-cyan-300/70 border border-cyan-200' },
             { bottom: '16%', right: '16%', size: 9, delay: 0.5, dur: 8, color: 'bg-emerald-300/70 border border-emerald-200' },
-            { top: '48%', right: '8%', size: 7, delay: 1.5, dur: 6.5, color: 'bg-pink-300/70 border border-pink-200' },
+            { top: '48%', right: '8%', size: 7, delay: 1.5, dur: 6.5, color: 'bg-teal-300/70 border border-teal-200' },
           ].map((pt, idx) => (
             <motion.div
               key={idx}
@@ -299,7 +298,7 @@ export default function LoginPage() {
               opacity: { duration: 0.8, delay: 0.6 },
               y: { duration: 4, repeat: Infinity, ease: "easeInOut" }
             }}
-            className="absolute -top-4 -left-6 z-30 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-xl border border-indigo-100 shadow-[0_12px_30px_-5px_rgba(99,102,241,0.22)] flex items-center gap-2"
+            className="absolute -top-4 -left-6 z-30 px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-xl border border-emerald-100 shadow-[0_12px_30px_-5px_rgba(16,185,129,0.22)] flex items-center gap-2"
           >
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -320,9 +319,9 @@ export default function LoginPage() {
               opacity: { duration: 0.8, delay: 0.8 },
               y: { duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }
             }}
-            className="absolute -bottom-3 -right-5 z-30 px-3.5 py-1.5 rounded-xl bg-white/95 backdrop-blur-xl border border-cyan-100 shadow-[0_12px_30px_-5px_rgba(6,182,212,0.2)] flex items-center gap-2"
+            className="absolute -bottom-3 -right-5 z-30 px-3.5 py-1.5 rounded-xl bg-white/95 backdrop-blur-xl border border-teal-100 shadow-[0_12px_30px_-5px_rgba(20,184,166,0.2)] flex items-center gap-2"
           >
-            <ShieldCheck size={15} className="text-cyan-600" />
+            <ShieldCheck size={15} className="text-teal-600" />
             <span className="text-[10px] font-heading font-bold text-slate-800 tracking-widest uppercase">Cloudflare Edge D1</span>
           </motion.div>
 
@@ -337,27 +336,27 @@ export default function LoginPage() {
               scale: 1.015,
               transition: { duration: 0.3, ease: "easeOut" }
             }}
-            className="w-full bg-white/95 p-8 sm:p-10 rounded-[2.2rem] shadow-[0_25px_70px_-15px_rgba(79,70,229,0.2),0_10px_30px_-10px_rgba(0,0,0,0.06)] border border-white/80 relative z-20 backdrop-blur-2xl overflow-hidden group"
+            className="w-full bg-white/95 p-8 sm:p-10 rounded-[2.2rem] shadow-[0_25px_70px_-15px_rgba(5,150,105,0.2),0_10px_30px_-10px_rgba(0,0,0,0.06)] border border-white/80 relative z-20 backdrop-blur-2xl overflow-hidden group"
             style={{ transformStyle: 'preserve-3d' }}
           >
             {/* Dynamic Glass Specular Reflection Highlight */}
             <div 
               className="absolute inset-0 rounded-[2.2rem] pointer-events-none opacity-40 group-hover:opacity-75 transition-opacity duration-500"
               style={{
-                background: 'linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(255,255,255,0.6) 40%, transparent 70%, rgba(6,182,212,0.08) 100%)'
+                background: 'linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(255,255,255,0.6) 40%, transparent 70%, rgba(20,184,166,0.08) 100%)'
               }}
             />
 
             {/* Top Multi-Color Neon Accent */}
-            <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-cyan-400" />
+            <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-400" />
 
             {/* Inner Precision Hairline Ring */}
             <div className="absolute inset-[1px] rounded-[calc(2.2rem-1px)] pointer-events-none ring-1 ring-inset ring-slate-100" />
 
             {/* Header Content with 3D Depth */}
             <div className="space-y-2 text-center sm:text-left relative z-10">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 text-[10px] font-heading font-bold uppercase tracking-widest mb-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse"></span>
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-600 text-[10px] font-heading font-bold uppercase tracking-widest mb-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
                 Secure Workspace
               </div>
               <motion.h2 
@@ -387,7 +386,7 @@ export default function LoginPage() {
                 className="space-y-4"
               >
                 <div className="space-y-1.5 group">
-                  <Label htmlFor="email" className="text-[11px] uppercase font-bold text-slate-500 tracking-widest group-focus-within:text-indigo-600 transition-colors">User ID / Email</Label>
+                  <Label htmlFor="email" className="text-[11px] uppercase font-bold text-slate-500 tracking-widest group-focus-within:text-emerald-600 transition-colors">User ID / Email</Label>
                   <div className="relative">
                     <Input 
                       id="email" 
@@ -396,15 +395,15 @@ export default function LoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="bg-slate-50/70 border-slate-200 text-slate-900 h-12 font-medium px-4 rounded-xl focus-visible:ring-4 focus-visible:ring-indigo-500/10 transition-all border focus-visible:border-indigo-500 focus-visible:bg-white shadow-sm placeholder:text-slate-400 text-sm"
+                      className="bg-slate-50/70 border-slate-200 text-slate-900 h-12 font-medium px-4 rounded-xl focus-visible:ring-4 focus-visible:ring-emerald-500/10 transition-all border focus-visible:border-emerald-500 focus-visible:bg-white shadow-sm placeholder:text-slate-400 text-sm"
                     />
                   </div>
                 </div>
                 
                 <div className="space-y-1.5 group">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="password" className="text-[11px] uppercase font-bold text-slate-500 tracking-widest group-focus-within:text-indigo-600 transition-colors">Password</Label>
-                    <a href="#" className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 uppercase tracking-widest transition-colors">Forgot Password?</a>
+                    <Label htmlFor="password" className="text-[11px] uppercase font-bold text-slate-500 tracking-widest group-focus-within:text-emerald-600 transition-colors">Password</Label>
+                    <a href="#" className="text-[10px] font-bold text-emerald-600 hover:text-emerald-800 uppercase tracking-widest transition-colors">Forgot Password?</a>
                   </div>
                   <div className="relative">
                     <Input 
@@ -414,12 +413,12 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="bg-slate-50/70 border-slate-200 text-slate-900 h-12 font-medium px-4 pr-12 rounded-xl focus-visible:ring-4 focus-visible:ring-indigo-500/10 transition-all border focus-visible:border-indigo-500 focus-visible:bg-white shadow-sm placeholder:text-slate-400 text-sm tracking-widest"
+                      className="bg-slate-50/70 border-slate-200 text-slate-900 h-12 font-medium px-4 pr-12 rounded-xl focus-visible:ring-4 focus-visible:ring-emerald-500/10 transition-all border focus-visible:border-emerald-500 focus-visible:bg-white shadow-sm placeholder:text-slate-400 text-sm tracking-widest"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 transition-colors p-1"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 transition-colors p-1"
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -431,7 +430,7 @@ export default function LoginPage() {
                     id="remember" 
                     checked={rememberMe}
                     onCheckedChange={(checked) => setRememberMe(checked as boolean)}
-                    className="border-slate-300 data-[state=checked]:bg-indigo-600 data-[state=checked]:border-indigo-600 rounded w-4 h-4"
+                    className="border-slate-300 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600 rounded w-4 h-4"
                   />
                   <label htmlFor="remember" className="text-[11px] uppercase font-bold text-slate-500 tracking-wider cursor-pointer select-none">Remember me for 30 days</label>
                 </div>
@@ -445,7 +444,7 @@ export default function LoginPage() {
               >
                 <Button 
                    type="submit" 
-                   className="w-full bg-slate-900 hover:bg-indigo-600 text-white font-bold h-12 rounded-xl uppercase tracking-widest text-xs shadow-lg shadow-slate-900/10 hover:shadow-indigo-600/25 hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 border-0 group relative overflow-hidden"
+                   className="w-full bg-slate-900 hover:bg-emerald-600 text-white font-bold h-12 rounded-xl uppercase tracking-widest text-xs shadow-lg shadow-slate-900/10 hover:shadow-emerald-600/25 hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 border-0 group relative overflow-hidden"
                    disabled={loading}
                 >
                   {/* Button Specular Shimmer */}
@@ -469,170 +468,126 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Mobile-Only Layout — Premium Dark Theme */}
-      <div className="lg:hidden w-full h-[100dvh] flex flex-col relative overflow-hidden" style={{ background: 'linear-gradient(165deg, #0a0a1a 0%, #0f0e2a 30%, #120d28 60%, #0a0a1a 100%)' }}>
+      {/* Mobile-Only Layout — Clean Light App Login Theme */}
+      <div className="lg:hidden w-full h-[100dvh] flex flex-col relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700">
         
-        {/* Animated Aurora Background */}
-        <div className="absolute inset-0 z-0 overflow-hidden">
+        {/* Soft Ambient Light Accents */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <motion.div 
             animate={{ 
-              x: [0, 30, -20, 0],
-              y: [0, -40, 20, 0],
-              scale: [1, 1.3, 0.9, 1],
-              opacity: [0.4, 0.6, 0.3, 0.4],
+              x: [0, 25, -15, 0],
+              y: [0, -25, 15, 0],
+              scale: [1, 1.2, 0.95, 1],
+              opacity: [0.25, 0.45, 0.25],
             }}
-            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-[-15%] left-[-20%] w-[70%] h-[50%] bg-indigo-600/25 blur-[100px] rounded-full"
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute -top-[15%] -left-[15%] w-[65%] h-[45%] bg-white/20 blur-[80px] rounded-full"
           />
           <motion.div 
             animate={{ 
-              x: [0, -30, 20, 0],
-              y: [0, 30, -20, 0],
-              scale: [1, 1.2, 1.1, 1],
-              opacity: [0.3, 0.5, 0.25, 0.3],
+              x: [0, -20, 15, 0],
+              y: [0, 20, -15, 0],
+              scale: [1, 1.15, 1],
+              opacity: [0.2, 0.35, 0.2],
             }}
-            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-            className="absolute bottom-[10%] right-[-15%] w-[60%] h-[45%] bg-violet-500/20 blur-[100px] rounded-full"
-          />
-          <motion.div 
-            animate={{ 
-              scale: [1, 1.4, 1],
-              opacity: [0.15, 0.3, 0.15],
-            }}
-            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 4 }}
-            className="absolute top-[40%] left-[20%] w-[50%] h-[40%] bg-cyan-500/15 blur-[90px] rounded-full"
+            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+            className="absolute top-[10%] -right-[15%] w-[55%] h-[40%] bg-teal-300/25 blur-[80px] rounded-full"
           />
         </div>
 
         {/* Subtle grid overlay */}
-        <div className="absolute inset-0 z-0 opacity-[0.025]" style={{ backgroundImage: 'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)', backgroundSize: '32px 32px' }}></div>
-        
-        {/* Floating glass particles */}
-        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-          {[
-            { top: '12%', left: '8%', size: '6px', delay: 0, dur: 6 },
-            { top: '25%', left: '85%', size: '4px', delay: 1, dur: 8 },
-            { top: '65%', left: '15%', size: '5px', delay: 2, dur: 7 },
-            { top: '78%', left: '75%', size: '3px', delay: 3, dur: 9 },
-            { top: '45%', left: '92%', size: '4px', delay: 1.5, dur: 6.5 },
-          ].map((p, i) => (
-            <motion.div
-              key={i}
-              animate={{ 
-                y: [0, -15, 0, 15, 0],
-                opacity: [0.3, 0.7, 0.3],
-              }}
-              transition={{ duration: p.dur, repeat: Infinity, delay: p.delay, ease: "easeInOut" }}
-              className="absolute rounded-full bg-white/20 backdrop-blur-sm"
-              style={{ top: p.top, left: p.left, width: p.size, height: p.size }}
-            />
-          ))}
-        </div>
+        <div className="absolute inset-0 z-0 opacity-[0.05]" style={{ backgroundImage: 'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)', backgroundSize: '32px 32px' }}></div>
 
         {/* Top Section — Logo & Brand */}
-        <div className="flex-shrink-0 flex flex-col items-center justify-end px-6 pb-4 pt-12 relative z-10" style={{ height: '30%', minHeight: '180px' }}>
+        <div className="flex-shrink-0 flex flex-col items-center justify-center px-6 py-6 relative z-10" style={{ height: '27%', minHeight: '165px' }}>
           <motion.div
-            initial={{ opacity: 0, scale: 0.5, y: 20 }}
+            initial={{ opacity: 0, scale: 0.85, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, type: "spring", stiffness: 200 }}
-            className="relative mb-4"
+            transition={{ duration: 0.6, type: "spring", stiffness: 200 }}
+            className="relative mb-3"
           >
-            {/* Outer glow ring */}
-            <motion.div 
-              animate={{ rotate: 360 }}
-              transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-[-8px] rounded-2xl"
-              style={{ background: 'conic-gradient(from 0deg, transparent, rgba(99,102,241,0.4), transparent, rgba(139,92,246,0.3), transparent)' }}
-            />
-            <div className="relative w-16 h-16 bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-2xl shadow-indigo-500/40 border border-white/10">
-              <LayoutDashboard className="text-white" size={28} />
+            <div className="relative h-14 px-5 py-2.5 bg-white/15 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-xl border border-white/30">
+              <img src="/romas-logo.jpg" alt="ROMAS" className="h-9 w-auto object-contain grayscale contrast-[3.5] mix-blend-screen" />
             </div>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.6 }}
+            transition={{ delay: 0.2, duration: 0.5 }}
             className="text-center"
           >
-            <h1 className="text-3xl font-heading font-black tracking-[0.25em] text-white uppercase select-none">CRM</h1>
-            <p className="text-[11px] text-indigo-300/60 font-medium tracking-[0.3em] uppercase mt-1">Lead Management System</p>
+            <p className="text-[11px] text-emerald-50 font-semibold tracking-[0.25em] uppercase">Lead Management System</p>
           </motion.div>
         </div>
 
-        {/* Bottom Card — Glassmorphic Login Form */}
+        {/* Bottom Card — Clean White App Sheet */}
         <motion.div
-          initial={{ opacity: 0, y: 60 }}
+          initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           className="flex-1 relative z-10 flex flex-col"
         >
-          {/* Frosted glass card */}
-          <div 
-            className="flex-1 rounded-t-[2rem] px-7 pt-8 pb-6 flex flex-col justify-between border-t border-white/[0.08] shadow-[0_-20px_60px_-15px_rgba(99,102,241,0.15)]"
-            style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 100%)', backdropFilter: 'blur(40px)', WebkitBackdropFilter: 'blur(40px)' }}
-          >
+          <div className="flex-1 rounded-t-[2rem] bg-white px-6 pt-7 pb-5 flex flex-col justify-between shadow-[0_-12px_40px_-10px_rgba(0,0,0,0.18)]">
             <div className="flex-1 flex flex-col justify-center max-w-sm mx-auto w-full">
               {/* Header */}
               <motion.div 
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.5 }}
-                className="text-center mb-6"
+                transition={{ delay: 0.3, duration: 0.4 }}
+                className="text-center mb-5"
               >
-                <h2 className="text-[22px] font-heading font-black text-white uppercase tracking-wider">Welcome Back</h2>
-                <p className="text-[12px] text-slate-400/80 font-medium mt-1.5 tracking-wide">Sign in to continue to your workspace</p>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[10px] font-heading font-bold uppercase tracking-widest mb-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                  Secure Workspace
+                </div>
+                <h2 className="text-2xl font-heading font-black text-slate-900 uppercase tracking-tight">Welcome Back</h2>
+                <p className="text-xs text-slate-500 font-medium mt-1">Sign in to continue to your workspace</p>
               </motion.div>
 
-              <form onSubmit={handleLogin} className="space-y-4">
-                {/* Email Input — Frosted Glass */}
+              <form onSubmit={handleLogin} className="space-y-3.5">
+                {/* Email Input */}
                 <motion.div 
-                  initial={{ opacity: 0, x: -20 }}
+                  initial={{ opacity: 0, x: -15 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.5, duration: 0.5 }}
+                  transition={{ delay: 0.4, duration: 0.4 }}
                 >
-                  <div className="relative group">
-                    <div className="absolute -inset-[1px] rounded-2xl bg-gradient-to-r from-indigo-500/20 via-transparent to-violet-500/20 opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
-                    <div className="relative border border-white/[0.08] focus-within:border-indigo-500/40 rounded-2xl px-4 py-2.5 flex flex-col transition-all h-[58px] justify-center shadow-lg shadow-black/10" style={{ background: 'rgba(255,255,255,0.04)' }}>
-                      <span className="text-[9px] font-bold text-indigo-300/50 uppercase tracking-[0.2em]">User ID / Email</span>
-                      <input 
-                        type="text"
-                        placeholder="Enter your email or ID"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        className="border-0 bg-transparent p-0 h-6 text-[14px] font-semibold text-white placeholder:text-white/20 focus:outline-none focus:ring-0 mt-0.5 w-full"
-                      />
-                    </div>
+                  <div className="border border-slate-200 focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10 rounded-2xl px-4 py-2 flex flex-col transition-all h-[56px] justify-center bg-slate-50/70 focus-within:bg-white shadow-xs">
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.18em]">User ID / Email</span>
+                    <input 
+                      type="text"
+                      placeholder="Enter your email or ID"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      className="border-0 bg-transparent p-0 h-6 text-[14px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 mt-0.5 w-full"
+                    />
                   </div>
                 </motion.div>
 
-                {/* Password Input — Frosted Glass */}
+                {/* Password Input */}
                 <motion.div 
-                  initial={{ opacity: 0, x: -20 }}
+                  initial={{ opacity: 0, x: -15 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.6, duration: 0.5 }}
+                  transition={{ delay: 0.45, duration: 0.4 }}
                 >
-                  <div className="relative group">
-                    <div className="absolute -inset-[1px] rounded-2xl bg-gradient-to-r from-indigo-500/20 via-transparent to-violet-500/20 opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
-                    <div className="relative border border-white/[0.08] focus-within:border-indigo-500/40 rounded-2xl px-4 py-2.5 flex flex-col transition-all h-[58px] justify-center shadow-lg shadow-black/10" style={{ background: 'rgba(255,255,255,0.04)' }}>
-                      <span className="text-[9px] font-bold text-indigo-300/50 uppercase tracking-[0.2em]">Password</span>
-                      <input 
-                        type={showPassword ? "text" : "password"} 
-                        placeholder="••••••••••••"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        className="border-0 bg-transparent p-0 h-6 text-[14px] font-semibold text-white placeholder:text-white/20 focus:outline-none focus:ring-0 mt-0.5 w-full tracking-widest"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-white/25 hover:text-indigo-400 transition-colors"
-                      >
-                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
+                  <div className="relative border border-slate-200 focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10 rounded-2xl px-4 py-2 flex flex-col transition-all h-[56px] justify-center bg-slate-50/70 focus-within:bg-white shadow-xs">
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.18em]">Password</span>
+                    <input 
+                      type={showPassword ? "text" : "password"} 
+                      placeholder="••••••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      className="border-0 bg-transparent p-0 h-6 pr-8 text-[14px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0 mt-0.5 w-full tracking-widest"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 transition-colors"
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
                   </div>
                 </motion.div>
 
@@ -640,49 +595,40 @@ export default function LoginPage() {
                 <motion.div 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.7, duration: 0.5 }}
-                  className="flex items-center space-x-3 pt-0.5"
+                  transition={{ delay: 0.5, duration: 0.4 }}
+                  className="flex items-center space-x-2.5 pt-0.5"
                 >
                   <Checkbox 
                     id="mobile-remember" 
                     checked={rememberMe}
                     onCheckedChange={(checked) => setRememberMe(checked as boolean)}
-                    className="border-white/15 data-[state=checked]:bg-indigo-600 data-[state=checked]:border-indigo-600 rounded w-4 h-4"
+                    className="border-slate-300 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600 rounded w-4 h-4"
                   />
-                  <label htmlFor="mobile-remember" className="text-[10px] uppercase font-bold text-white/30 tracking-wider cursor-pointer select-none">Remember me for 30 days</label>
+                  <label htmlFor="mobile-remember" className="text-[11px] uppercase font-bold text-slate-500 tracking-wider cursor-pointer select-none">Remember me for 30 days</label>
                 </motion.div>
 
-                {/* Premium Sign In Button */}
+                {/* Sign In Button */}
                 <motion.div 
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.8, duration: 0.5 }}
-                  className="pt-3"
+                  transition={{ delay: 0.55, duration: 0.4 }}
+                  className="pt-2"
                 >
                   <Button 
                      type="submit" 
-                     className="w-full h-[52px] rounded-2xl uppercase tracking-[0.2em] text-[11px] font-black border-0 group relative overflow-hidden shadow-2xl shadow-indigo-600/25 transition-all duration-300 hover:shadow-indigo-500/40 hover:scale-[1.02] active:scale-[0.98]"
-                     style={{ background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%)' }}
+                     className="w-full h-[50px] rounded-2xl uppercase tracking-[0.18em] text-xs font-black border-0 group relative overflow-hidden shadow-lg shadow-emerald-600/25 transition-all duration-300 hover:shadow-emerald-500/40 active:scale-[0.98]"
+                     style={{ background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)' }}
                      disabled={loading}
                   >
-                    {/* Shimmer sweep effect */}
-                    <div className="absolute inset-0 overflow-hidden rounded-2xl">
-                      <motion.div
-                        animate={{ x: ['-100%', '200%'] }}
-                        transition={{ duration: 3, repeat: Infinity, repeatDelay: 2, ease: "easeInOut" }}
-                        className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-20deg]"
-                      />
-                    </div>
-                    
                     {loading ? (
-                      <div className="flex items-center justify-center gap-3 w-full relative z-10">
+                      <div className="flex items-center justify-center gap-2.5 w-full relative z-10">
                         <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span className="text-white/90">Authenticating...</span>
+                        <span className="text-white">Authenticating...</span>
                       </div>
                     ) : (
                       <div className="flex items-center justify-center gap-2 w-full relative z-10">
                         <span className="text-white">Sign In</span>
-                        <ArrowRight size={15} className="text-white/80 group-hover:translate-x-1 transition-transform duration-300" />
+                        <ArrowRight size={16} className="text-white/90 group-hover:translate-x-1 transition-transform duration-300" />
                       </div>
                     )}
                   </Button>
@@ -694,15 +640,15 @@ export default function LoginPage() {
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 1, duration: 0.5 }}
-              className="mt-4 flex flex-col items-center gap-2 shrink-0"
+              transition={{ delay: 0.65, duration: 0.4 }}
+              className="mt-3 flex flex-col items-center gap-1.5 shrink-0"
             >
-              <div className="flex items-center gap-1.5 text-white/15">
-                <ShieldCheck size={12} />
+              <div className="flex items-center gap-1.5 text-slate-400">
+                <ShieldCheck size={12} className="text-emerald-600" />
                 <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Secured Connection</span>
               </div>
-              <p className="text-[10px] text-white/20 font-bold uppercase tracking-[0.25em]">
-                Developed By <span className="text-indigo-400/60">Deepak Sahu</span>
+              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em]">
+                Developed By <span className="text-emerald-600">Deepak Sahu</span>
               </p>
             </motion.div>
           </div>

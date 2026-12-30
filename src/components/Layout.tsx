@@ -462,19 +462,25 @@ export function Shell({ children }: LayoutProps) {
   const todayMeetings = useMemo(() => {
     const todayDMY = formatDateToDMY(new Date());
     return leads.filter(l => {
-      if (l.meeting_actual_date) return false;
       const stage = String(l.stage || l.status || '').toUpperCase();
+      if (stage === 'CLOSED' || stage === 'ORDER') return false;
+      const rescheduleVal = l.reschedule_date || l['Reschedule Date'];
+      const rescheduleMatch = rescheduleVal && formatDateToDMY(rescheduleVal) === todayDMY;
+      if (rescheduleMatch) return true;
+      if (l.meeting_actual_date) return false;
       const plannedMatch = l.meeting_planned_date && formatDateToDMY(l.meeting_planned_date) === todayDMY;
       const followupMatch = l.meeting_followup_date && formatDateToDMY(l.meeting_followup_date) === todayDMY;
-      const rescheduleMatch = stage === 'MEETING' && l.reschedule_date && formatDateToDMY(l.reschedule_date) === todayDMY;
-      return Boolean(plannedMatch || followupMatch || rescheduleMatch);
+      return Boolean(plannedMatch || followupMatch);
     });
   }, [leads]);
 
   const todayNotifications = useMemo(() => {
+    const todayDMY = formatDateToDMY(new Date());
     const map = new Map<string, any>();
     todayMeetings.forEach((l) => {
-      map.set(String(l.id), { ...l, _notifType: 'MEETING' });
+      const rescheduleVal = l.reschedule_date || l['Reschedule Date'];
+      const isRescheduled = Boolean(rescheduleVal && formatDateToDMY(rescheduleVal) === todayDMY);
+      map.set(String(l.id), { ...l, _notifType: isRescheduled ? 'RESCHEDULE' : 'MEETING' });
     });
     todayFollowups.forEach((l) => {
       const key = String(l.id);
@@ -782,7 +788,8 @@ export function Shell({ children }: LayoutProps) {
                               const partyName = l['Party Name'] || l.company_name || 'Prospect';
                               const spName = l.sales_person_name || l['Sales Person Name'] || l.owner_id || 'Unassigned';
                               const mobile = l['Mobile No. '] || l.mobile || '';
-                              const isMeeting = l._notifType === 'MEETING';
+                              const isMeeting = l._notifType === 'MEETING' || l._notifType === 'RESCHEDULE';
+                              const isReschedule = l._notifType === 'RESCHEDULE';
                               const isRead = readNotifications.includes(String(l.id));
                               return (
                                 <div 
@@ -820,7 +827,7 @@ export function Shell({ children }: LayoutProps) {
                                         {partyName}
                                       </p>
                                       <p className="text-[11px] text-slate-500 font-sans mt-0.5">
-                                        {isMeeting ? 'Meeting today' : 'Follow-up'} by <span className="font-semibold text-emerald-600">{spName}</span>
+                                        {isReschedule ? 'Rescheduled today' : isMeeting ? 'Meeting today' : 'Follow-up'} by <span className="font-semibold text-emerald-600">{spName}</span>
                                       </p>
                                       {mobile && (
                                         <p className="text-[10px] text-slate-400 font-mono mt-1">{mobile}</p>
@@ -829,11 +836,13 @@ export function Shell({ children }: LayoutProps) {
                                     {/* Badge */}
                                     {!isRead ? (
                                       <span className={`shrink-0 border text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${
-                                        isMeeting
-                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                          : 'bg-rose-50 text-rose-600 border-rose-100'
+                                        isReschedule
+                                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                          : isMeeting
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                            : 'bg-rose-50 text-rose-600 border-rose-100'
                                       }`}>
-                                        {isMeeting ? 'Meeting' : 'Today'}
+                                        {isReschedule ? 'Reschedule' : isMeeting ? 'Meeting' : 'Today'}
                                       </span>
                                     ) : (
                                       <span className="shrink-0 bg-slate-50 text-slate-400 border border-slate-100 text-[9px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full">

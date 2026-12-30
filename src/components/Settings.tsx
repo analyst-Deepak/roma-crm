@@ -1130,7 +1130,7 @@ Lead **$(Id)** - **$(Party Name)** requires your attention in the CRM.
           <Card className="bg-white border-slate-200 shadow-xs overflow-hidden rounded-2xl">
              <CardHeader className="bg-slate-50/50 border-b border-slate-100">
                 <CardTitle className="text-slate-900 text-lg font-bold font-heading">Workspace Nodes</CardTitle>
-                <CardDescription className="text-slate-500 font-medium text-xs">Manage external database and Cloudflare D1 nodes.</CardDescription>
+                <CardDescription className="text-slate-500 font-medium text-xs">Manage workspace system nodes and connections.</CardDescription>
              </CardHeader>
              <CardContent className="space-y-6 pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1140,8 +1140,8 @@ Lead **$(Id)** - **$(Party Name)** requires your attention in the CRM.
                             <Database size={20} />
                          </div>
                          <div>
-                            <p className="text-sm font-bold text-slate-900 font-heading">Cloudflare D1 Database</p>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Primary Storage Engine (crm DB)</p>
+                            <p className="text-sm font-bold text-slate-900 font-heading">Workspace Database</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Primary Storage Engine</p>
                          </div>
                       </div>
                       <Badge className="bg-emerald-100 text-emerald-700 border-0 font-bold text-[10px] px-2.5 py-0.5 rounded-full">CONNECTED</Badge>

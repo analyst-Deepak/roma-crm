@@ -322,7 +322,7 @@ export default function LoginPage() {
             className="absolute -bottom-3 -right-5 z-30 px-3.5 py-1.5 rounded-xl bg-white/95 backdrop-blur-xl border border-teal-100 shadow-[0_12px_30px_-5px_rgba(20,184,166,0.2)] flex items-center gap-2"
           >
             <ShieldCheck size={15} className="text-teal-600" />
-            <span className="text-[10px] font-heading font-bold text-slate-800 tracking-widest uppercase">Cloudflare Edge D1</span>
+            <span className="text-[10px] font-heading font-bold text-slate-800 tracking-widest uppercase">Secured Cloud Access</span>
           </motion.div>
 
           {/* 3D Glassmorphism Pure White Login Card */}

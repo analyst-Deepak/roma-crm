@@ -470,8 +470,8 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Mobile-Only Layout — Clean Light App Login Theme */}
-      <div className="lg:hidden w-full h-[100dvh] flex flex-col relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700">
+      {/* Mobile-Only Layout — ROMAS Chocolate Brown App Login Theme */}
+      <div className="lg:hidden w-full h-[100dvh] flex flex-col relative overflow-hidden bg-gradient-to-br from-[#4B1A06] via-[#3D1405] to-[#2B0D03]">
         
         {/* Soft Ambient Light Accents */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
@@ -480,25 +480,25 @@ export default function LoginPage() {
               x: [0, 25, -15, 0],
               y: [0, -25, 15, 0],
               scale: [1, 1.2, 0.95, 1],
-              opacity: [0.25, 0.45, 0.25],
+              opacity: [0.2, 0.35, 0.2],
             }}
             transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -top-[15%] -left-[15%] w-[65%] h-[45%] bg-white/20 blur-[80px] rounded-full"
+            className="absolute -top-[15%] -left-[15%] w-[65%] h-[45%] bg-amber-300/15 blur-[80px] rounded-full"
           />
           <motion.div 
             animate={{ 
               x: [0, -20, 15, 0],
               y: [0, 20, -15, 0],
               scale: [1, 1.15, 1],
-              opacity: [0.2, 0.35, 0.2],
+              opacity: [0.15, 0.3, 0.15],
             }}
             transition={{ duration: 12, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-            className="absolute top-[10%] -right-[15%] w-[55%] h-[40%] bg-teal-300/25 blur-[80px] rounded-full"
+            className="absolute top-[10%] -right-[15%] w-[55%] h-[40%] bg-orange-300/15 blur-[80px] rounded-full"
           />
         </div>
 
         {/* Subtle grid overlay */}
-        <div className="absolute inset-0 z-0 opacity-[0.05]" style={{ backgroundImage: 'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)', backgroundSize: '32px 32px' }}></div>
+        <div className="absolute inset-0 z-0 opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)', backgroundSize: '32px 32px' }}></div>
 
         {/* Top Section — Logo & Brand */}
         <div className="flex-shrink-0 flex flex-col items-center justify-center px-6 py-6 relative z-10" style={{ height: '27%', minHeight: '165px' }}>
@@ -519,7 +519,7 @@ export default function LoginPage() {
             transition={{ delay: 0.2, duration: 0.5 }}
             className="text-center"
           >
-            <p className="text-[11px] text-emerald-50 font-semibold tracking-[0.25em] uppercase">Lead Management System</p>
+            <p className="text-[11px] text-amber-100/90 font-semibold tracking-[0.25em] uppercase">Lead Management System</p>
           </motion.div>
         </div>
 
@@ -530,7 +530,7 @@ export default function LoginPage() {
           transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           className="flex-1 relative z-10 flex flex-col"
         >
-          <div className="flex-1 rounded-t-[2rem] bg-white px-6 pt-7 pb-5 flex flex-col justify-between shadow-[0_-12px_40px_-10px_rgba(0,0,0,0.18)]">
+          <div className="flex-1 rounded-t-[2rem] bg-white px-6 pt-7 pb-5 flex flex-col justify-between shadow-[0_-12px_40px_-10px_rgba(0,0,0,0.28)]">
             <div className="flex-1 flex flex-col justify-center max-w-sm mx-auto w-full">
               {/* Header */}
               <motion.div 
@@ -539,8 +539,8 @@ export default function LoginPage() {
                 transition={{ delay: 0.3, duration: 0.4 }}
                 className="text-center mb-5"
               >
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[10px] font-heading font-bold uppercase tracking-widest mb-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#4B1A06]/10 border border-[#4B1A06]/20 text-[#4B1A06] text-[10px] font-heading font-bold uppercase tracking-widest mb-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#4B1A06] animate-pulse"></span>
                   Secure Workspace
                 </div>
                 <h2 className="text-2xl font-heading font-black text-slate-900 uppercase tracking-tight">Welcome Back</h2>
@@ -554,7 +554,7 @@ export default function LoginPage() {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4, duration: 0.4 }}
                 >
-                  <div className="border border-slate-200 focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10 rounded-2xl px-4 py-2 flex flex-col transition-all h-[56px] justify-center bg-slate-50/70 focus-within:bg-white shadow-xs">
+                  <div className="border border-slate-200 focus-within:border-[#5E2209] focus-within:ring-4 focus-within:ring-[#5E2209]/10 rounded-2xl px-4 py-2 flex flex-col transition-all h-[56px] justify-center bg-slate-50/70 focus-within:bg-white shadow-xs">
                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.18em]">User ID / Email</span>
                     <input 
                       type="text"
@@ -573,7 +573,7 @@ export default function LoginPage() {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.45, duration: 0.4 }}
                 >
-                  <div className="relative border border-slate-200 focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10 rounded-2xl px-4 py-2 flex flex-col transition-all h-[56px] justify-center bg-slate-50/70 focus-within:bg-white shadow-xs">
+                  <div className="relative border border-slate-200 focus-within:border-[#5E2209] focus-within:ring-4 focus-within:ring-[#5E2209]/10 rounded-2xl px-4 py-2 flex flex-col transition-all h-[56px] justify-center bg-slate-50/70 focus-within:bg-white shadow-xs">
                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.18em]">Password</span>
                     <input 
                       type={showPassword ? "text" : "password"} 
@@ -586,7 +586,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 transition-colors"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#4B1A06] transition-colors"
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -604,7 +604,7 @@ export default function LoginPage() {
                     id="mobile-remember" 
                     checked={rememberMe}
                     onCheckedChange={(checked) => setRememberMe(checked as boolean)}
-                    className="border-slate-300 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600 rounded w-4 h-4"
+                    className="border-slate-300 data-[state=checked]:bg-[#4B1A06] data-[state=checked]:border-[#4B1A06] rounded w-4 h-4"
                   />
                   <label htmlFor="mobile-remember" className="text-[11px] uppercase font-bold text-slate-500 tracking-wider cursor-pointer select-none">Remember me for 30 days</label>
                 </motion.div>
@@ -618,8 +618,8 @@ export default function LoginPage() {
                 >
                   <Button 
                      type="submit" 
-                     className="w-full h-[50px] rounded-2xl uppercase tracking-[0.18em] text-xs font-black border-0 group relative overflow-hidden shadow-lg shadow-emerald-600/25 transition-all duration-300 hover:shadow-emerald-500/40 active:scale-[0.98]"
-                     style={{ background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)' }}
+                     className="w-full h-[50px] rounded-2xl uppercase tracking-[0.18em] text-xs font-black border-0 group relative overflow-hidden shadow-lg shadow-[#4B1A06]/25 transition-all duration-300 hover:shadow-[#4B1A06]/40 active:scale-[0.98]"
+                     style={{ background: 'linear-gradient(135deg, #4B1A06 0%, #6B260A 100%)' }}
                      disabled={loading}
                   >
                     {loading ? (
@@ -646,11 +646,11 @@ export default function LoginPage() {
               className="mt-3 flex flex-col items-center gap-1.5 shrink-0"
             >
               <div className="flex items-center gap-1.5 text-slate-400">
-                <ShieldCheck size={12} className="text-emerald-600" />
+                <ShieldCheck size={12} className="text-[#4B1A06]" />
                 <span className="text-[9px] font-bold uppercase tracking-[0.2em]">Secured Connection</span>
               </div>
               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em]">
-                Developed By <span className="text-emerald-600">Deepak Sahu</span>
+                Developed By <span className="text-[#4B1A06]">Deepak Sahu</span>
               </p>
             </motion.div>
           </div>

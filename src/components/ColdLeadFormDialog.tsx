@@ -7,6 +7,7 @@ import { Textarea } from './ui/textarea';
 import { Lead, LeadStatus, RescheduleItem } from '../types';
 import { toast } from 'sonner';
 import { useApi } from '../lib/api';
+import { useAuth } from '../hooks/useAuth';
 import { safeGetItem, safeSetItem } from '../lib/storage';
 import { formatDateToDMY, formatDateToYMD, addDaysToDMY, getLeadCurrentStage } from '../lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -28,7 +29,8 @@ import {
   Loader2,
   Upload,
   FileCheck,
-  Camera
+  Camera,
+  RotateCcw
 } from 'lucide-react';
 
 interface ColdLeadFormDialogProps {
@@ -42,7 +44,9 @@ interface ColdLeadFormDialogProps {
 
 export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, promoteToStage, currentStageView }: ColdLeadFormDialogProps) {
   const { request } = useApi();
+  const { user } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
+  const [isReverting, setIsReverting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [masterProducts, setMasterProducts] = useState<string[]>([]);
   
@@ -162,6 +166,50 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
             if (ordStat.trim()) orderStatusSet.add(ordStat.trim());
           });
 
+          if (products.size === 0) {
+            [
+              'Tuttifutti',
+              'Butterscotch',
+              'Compound Slab - Dark / Milk / White',
+              'Compound Slab - Flavoured',
+              'Choco Chips - Dark',
+              'Choco Chips - Milk',
+              'Choco Chips - White',
+              'Coins / Buttons - Dark',
+              'Coins / Buttons - Milk',
+              'Coins / Buttons - White',
+              'Choco Paste - Dark',
+              'Choco Paste - Milk',
+              'Choco Paste - White',
+              'Choco Paste - Flavoured',
+              'Choco Dip - Dark',
+              'Choco Dip - Milk',
+              'Choco Dip - White'
+            ].forEach(p => products.add(p));
+          }
+
+          if (units.size === 0) {
+            ['KG', 'GM', '500gm', '1kg', '5kg', '10kg', '15kg', '20kg', '25kg', 'Carton', 'Bucket', 'Pouch', 'Pieces', 'MT'].forEach(v => units.add(v));
+          }
+          if (paymentTerms.size === 0) {
+            ['100% Advance Before Dispatch', '100% Advance Before Unloading', 'Credit', 'Payment Immediately', 'Payment After Dispatch', '100% After Delivery'].forEach(v => paymentTerms.add(v));
+          }
+          if (partyTypes.size === 0) {
+            ['Price Sensitive', 'Quality Oriented', 'Service Oriented', 'Price & Service', 'Price & Quality Oriented', 'Service & Quality Oriented', 'Price, Service & Quality Oriented'].forEach(v => partyTypes.add(v));
+          }
+          if (deliveryInSet.size === 0) {
+            ['Carton (Corrugated)', 'Plastic Bucket', 'Pouch', 'Box', 'Loose'].forEach(v => deliveryInSet.add(v));
+          }
+          if (unloadingSet.size === 0) {
+            ['By Weight', 'By Count', 'Self', 'Party'].forEach(v => unloadingSet.add(v));
+          }
+          if (transportSet.size === 0) {
+            ['Self', 'By Company', 'Transport / Courier'].forEach(v => transportSet.add(v));
+          }
+          if (orderStatusSet.size === 0) {
+            ['Recieved', 'Not Recieved', 'Rate issue', 'Rate Shared', 'Not Interested'].forEach(v => orderStatusSet.add(v));
+          }
+
           setMasterProducts(Array.from(products));
           setMasterPaymentTerms(Array.from(paymentTerms));
           setMasterPartyTypes(Array.from(partyTypes));
@@ -241,7 +289,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
         
         sample_actual_date: lead.sample_actual_date ? formatDateToYMD(lead.sample_actual_date) : '',
         sample_status: lead.sample_status || '',
-        sample_product_name: lead.sample_product_name || '',
+        sample_product_name: lead.sample_product_name || lead.product_details || '',
         sample_qty: lead.sample_qty || '',
         sample_dispatch_date: lead.sample_dispatch_date ? formatDateToYMD(lead.sample_dispatch_date) : '',
         sample_remark: lead.sample_remark || '',
@@ -330,6 +378,29 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
     }
   }, [lead, isOpen, promoteToStage]);
 
+  const handleRevertStage = async () => {
+    if (!lead?.id) return;
+    const confirmed = window.confirm(
+      'Are you sure you want to revert this lead 1 stage back? Current stage & previous completion data will be cleared so you can fill it again.'
+    );
+    if (!confirmed) return;
+
+    setIsReverting(true);
+    try {
+      const res = await request(`/api/leads/${lead.id}/revert-stage`, {
+        method: 'POST',
+      });
+      toast.success(`Lead reverted 1 stage back to ${String(res?.stage || 'previous stage').replace('_', ' ')}`);
+      window.dispatchEvent(new CustomEvent('crm_leads_refresh'));
+      onSuccess();
+      onClose();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to revert stage');
+    } finally {
+      setIsReverting(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!lead) return;
@@ -343,6 +414,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
       const payload: any = { 
         ...formData,
         product_details: selectedProducts.join(', '),
+        sample_product_name: formData.sample_product_name || selectedProducts.join(', '),
       };
 
       if (selectedStage === LeadStatus.TECHNICAL_DISCUSSION) {
@@ -752,10 +824,10 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[95vw] max-w-4xl bg-white border-none shadow-2xl rounded-2xl max-h-[90vh] p-0 overflow-hidden flex flex-col">
-        <DialogHeader className="px-6 py-5 border-b border-slate-100 bg-slate-50/50">
+      <DialogContent className="w-[95vw] max-w-4xl bg-white border-none shadow-2xl rounded-2xl max-h-[92vh] p-0 overflow-hidden flex flex-col">
+        <DialogHeader className="px-6 py-3.5 border-b border-slate-200 bg-slate-50/50">
           <DialogTitle className="text-xl font-heading font-semibold text-slate-900 flex items-center gap-2">
-            <Target className="text-indigo-600" size={24} />
+            <Target className="text-emerald-600" size={24} />
             Update Lead Stage Data
           </DialogTitle>
         </DialogHeader>
@@ -764,7 +836,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
           <form id="cold-lead-form" onSubmit={handleSubmit} className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-5 bg-slate-50 rounded-xl border border-slate-100">
               <div className="space-y-2">
-                <Label className="text-xs uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1.5">
+                <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                   <MessageSquare size={12} /> Remarks / Custom Status
                 </Label>
                 <Input 
@@ -772,16 +844,16 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                   value={formData.custom_status}
                   onChange={(e) => setFormData(p => ({ ...p, custom_status: e.target.value }))}
                   placeholder="e.g. Interested, Callback required..."
-                  className="bg-white border-slate-300 text-sm h-11 focus-visible:ring-indigo-500/20"
+                  className="bg-white border-slate-300 text-sm h-11 focus-visible:ring-emerald-500/20"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-bold text-indigo-500 tracking-wider flex items-center gap-1.5">
+                <Label className="text-[10px] uppercase font-bold text-emerald-500 tracking-wider flex items-center gap-1.5">
                   <Target size={12} /> Shift to Stage
                 </Label>
                 <Select value={selectedStage} onValueChange={(val) => setSelectedStage(val as LeadStatus)}>
-                  <SelectTrigger className="bg-white border-indigo-300 text-indigo-900 h-11 focus:ring-indigo-500/20 font-semibold text-sm shadow-sm">
+                  <SelectTrigger className="bg-white border-emerald-300 text-emerald-900 h-11 focus:ring-emerald-500/20 font-semibold text-sm shadow-sm">
                     <SelectValue placeholder="Select Stage" />
                   </SelectTrigger>
                   <SelectContent className="bg-white">
@@ -800,7 +872,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-widest border-b pb-2">Lead Stage Details</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1.5">
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                       <Box size={12} /> Product Details (Multiple)
                     </Label>
                     <DropdownMenu>
@@ -812,7 +884,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                           <div className="flex flex-wrap gap-1.5 items-center">
                             {selectedProducts.length > 0 ? (
                               selectedProducts.map(p => (
-                                <Badge key={p} className="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-none font-medium px-2 py-0.5 text-xs">
+                                <Badge key={p} className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-none font-medium px-2 py-0.5 text-xs">
                                   {p}
                                 </Badge>
                               ))
@@ -842,44 +914,44 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1.5">
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                       <Settings2 size={12} /> MCB According to Requirement (Url)
                     </Label>
                     <div className="relative">
                       <input type="file" id="mcb-upload" className="hidden" onChange={(e) => handleFileUpload(e, 'mcb_requirement', setUploadingMCB)} disabled={uploadingMCB} />
                       <Button type="button" variant="outline" className={`h-11 w-full flex items-center justify-center gap-2 ${formData.mcb_requirement ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-white border-slate-300 hover:bg-slate-50'}`} onClick={() => document.getElementById('mcb-upload')?.click()}>
-                        {uploadingMCB ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.mcb_requirement ? <><FileCheck size={16}/><span>File Uploaded</span></> : <><Upload size={16} className="text-indigo-600" /><span>Upload File</span></>}
+                        {uploadingMCB ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.mcb_requirement ? <><FileCheck size={16}/><span>File Uploaded</span></> : <><Upload size={16} className="text-emerald-600" /><span>Upload File</span></>}
                       </Button>
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1.5">
+                  <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                     <MessageSquare size={12} /> Pain Points - Remark in Detail
                   </Label>
                   <Textarea 
                     value={formData.pain_points}
                     onChange={(e) => setFormData(p => ({ ...p, pain_points: e.target.value }))}
-                    className="bg-white border-slate-300 text-sm min-h-[80px] resize-none focus-visible:ring-indigo-500/20"
+                    className="bg-white border-slate-300 text-sm min-h-[80px] resize-none focus-visible:ring-emerald-500/20"
                     placeholder="Describe the customer's pain points in detail..."
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-xs uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1.5">
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                       <Briefcase size={12} /> KIT Url
                     </Label>
                     <div className="relative">
                       <input type="file" id="kit-upload" className="hidden" onChange={(e) => handleFileUpload(e, 'kit_details', setUploadingKit)} disabled={uploadingKit} />
                       <Button type="button" variant="outline" className={`h-11 w-full flex items-center justify-center gap-2 ${formData.kit_details ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-white border-slate-300 hover:bg-slate-50'}`} onClick={() => document.getElementById('kit-upload')?.click()}>
-                        {uploadingKit ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.kit_details ? <><FileCheck size={16}/><span>File Uploaded</span></> : <><Upload size={16} className="text-indigo-600" /><span>Upload KIT</span></>}
+                        {uploadingKit ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.kit_details ? <><FileCheck size={16}/><span>File Uploaded</span></> : <><Upload size={16} className="text-emerald-600" /><span>Upload KIT</span></>}
                       </Button>
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                       <CalendarClock size={12} /> Meeting Follow-up Date
                     </Label>
                     <Input 
@@ -901,11 +973,11 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
 
                   
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                       <Target size={12} /> Meeting Status
                     </Label>
                     <Select value={formData.meeting_status} onValueChange={(val) => setFormData(p => ({ ...p, meeting_status: val }))}>
-                      <SelectTrigger className="bg-white border-slate-300 text-sm h-11 focus:ring-indigo-500/20">
+                      <SelectTrigger className="bg-white border-slate-300 text-sm h-11 focus:ring-emerald-500/20">
                         <SelectValue placeholder="Select Status" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
@@ -985,7 +1057,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                   <>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                           <User size={12} /> Meeting Person Name
                         </Label>
                         <Input 
@@ -997,7 +1069,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                           <Phone size={12} /> Contact Number
                         </Label>
                         <Input 
@@ -1011,20 +1083,20 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                      <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                         <MessageSquare size={12} /> Discussion Points
                       </Label>
                       <Textarea 
                         value={formData.discussion_points}
                         onChange={(e) => setFormData(p => ({ ...p, discussion_points: e.target.value }))}
-                        className="bg-white border-slate-300 text-sm min-h-[80px] resize-none focus-visible:ring-indigo-500/20"
+                        className="bg-white border-slate-300 text-sm min-h-[80px] resize-none focus-visible:ring-emerald-500/20"
                         placeholder="Enter main points discussed..."
                       />
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                           <Briefcase size={12} /> Bullet Point Remarks
                         </Label>
                         <Input 
@@ -1036,14 +1108,14 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                           <LinkIcon size={12} /> Meeting File / Image (Url)
                         </Label>
                         <div className="flex gap-2">
                           <input type="file" id="meeting-upload" className="hidden" onChange={(e) => handleFileUpload(e, 'meeting_url', setUploadingMeeting)} disabled={uploadingMeeting} />
                           <input type="file" id="meeting-camera" accept="image/*" capture="environment" className="hidden" onChange={(e) => handleFileUpload(e, 'meeting_url', setUploadingMeeting)} disabled={uploadingMeeting} />
                           <Button type="button" variant="outline" className={`h-11 flex-1 flex items-center justify-center gap-2 ${formData.meeting_url ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-white border-slate-300 hover:bg-slate-50'}`} onClick={startCamera} disabled={uploadingMeeting}>
-                            {uploadingMeeting ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.meeting_url ? <><FileCheck size={16}/><span>Photo Uploaded</span></> : <><Camera size={16} className="text-indigo-600" /><span>Take Photo</span></>}
+                            {uploadingMeeting ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.meeting_url ? <><FileCheck size={16}/><span>Photo Uploaded</span></> : <><Camera size={16} className="text-emerald-600" /><span>Take Photo</span></>}
                           </Button>
                           <Button type="button" variant="outline" className={`h-11 px-4 flex items-center justify-center ${formData.meeting_url ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-white border-slate-300 hover:bg-slate-50'}`} onClick={() => document.getElementById('meeting-upload')?.click()} disabled={uploadingMeeting} title="Upload File from Device">
                             <Upload size={18} className="text-slate-600" />
@@ -1064,11 +1136,11 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                       <Target size={12} /> Technical Status
                     </Label>
                     <Select value={formData.tech_status} onValueChange={(val) => setFormData(p => ({ ...p, tech_status: val }))}>
-                      <SelectTrigger className="bg-white border-slate-300 text-sm h-11 focus:ring-indigo-500/20">
+                      <SelectTrigger className="bg-white border-slate-300 text-sm h-11 focus:ring-emerald-500/20">
                         <SelectValue placeholder="Select Status" />
                       </SelectTrigger>
                       <SelectContent className="bg-white">
@@ -1082,7 +1154,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
 
                   {formData.tech_status !== 'Reschedule' && (
                     <div className="space-y-2">
-                      <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
+                      <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                         <LinkIcon size={12} /> Kit Attachment
                       </Label>
                       <div className="flex gap-2">
@@ -1113,7 +1185,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                               </>
                             ) : (
                               <>
-                                <Upload size={16} className="text-indigo-600" />
+                                <Upload size={16} className="text-emerald-600" />
                                 <span>Upload File/Image</span>
                               </>
                             )}
@@ -1150,16 +1222,18 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                 {formData.tech_status !== 'Reschedule' && (
                   <div className="space-y-4">
                     <div className="flex justify-between items-center bg-slate-50 p-3 border rounded-lg border-slate-100">
-                      <Label className="text-xs uppercase font-bold text-slate-700 tracking-wider flex items-center gap-1.5">
+                      <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider flex items-center gap-1.5">
                         <Box size={14} /> Product Negotiations
                       </Label>
-                      <Button type="button" onClick={addTechProduct} variant="outline" size="sm" className="h-8 gap-1.5 bg-white text-indigo-600 hover:bg-indigo-50 border-indigo-300">
+                      <Button type="button" onClick={addTechProduct} variant="outline" size="sm" className="h-8 gap-1.5 bg-white text-emerald-600 hover:bg-emerald-50 border-emerald-300">
                         <Plus size={14} /> Add Product
                       </Button>
                     </div>
 
                     <div className="space-y-4">
-                      {techProducts.map((prod, idx) => (
+                      {techProducts.map((prod, idx) => {
+                        const isTuttiFutti = String(prod.product_name || '').toLowerCase().includes('tutti');
+                        return (
                         <div key={idx} className="bg-white border border-slate-300 rounded-xl p-4 space-y-4 relative animate-in slide-in-from-bottom-2">
                           <Button
                             type="button"
@@ -1171,11 +1245,11 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                             <Trash2 size={14} />
                           </Button>
                           
-                          <div className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b pb-2">Product #{idx + 1}</div>
+                          <div className="text-xs font-bold text-slate-700 uppercase tracking-widest border-b pb-2">Product #{idx + 1}</div>
                           
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div className="space-y-1.5">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">Product Name</Label>
+                              <Label className="text-[11px] uppercase font-bold text-slate-800">Product Name</Label>
                               <Select value={prod.product_name} onValueChange={val => updateTechProduct(idx, 'product_name', val)}>
                                 <SelectTrigger className="bg-white border-slate-300 text-xs h-9">
                                   <SelectValue placeholder="Select Product" />
@@ -1187,41 +1261,117 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                                 </SelectContent>
                               </Select>
                             </div>
-                            <div className="space-y-1.5">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">Density</Label>
-                              <Input className="h-9 text-xs" value={prod.density} onChange={e => updateTechProduct(idx, 'density', e.target.value)} />
-                            </div>
-                            <div className="space-y-1.5">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">GCV</Label>
-                              <Input className="h-9 text-xs" value={prod.gcv} onChange={e => updateTechProduct(idx, 'gcv', e.target.value)} />
-                            </div>
-                            <div className="space-y-1.5">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">Flash Point</Label>
-                              <Input className="h-9 text-xs" value={prod.flash_point} onChange={e => updateTechProduct(idx, 'flash_point', e.target.value)} />
-                            </div>
-                            <div className="space-y-1.5">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">Moisture</Label>
-                              <Input className="h-9 text-xs" value={prod.moisture} onChange={e => updateTechProduct(idx, 'moisture', e.target.value)} />
-                            </div>
-                            <div className="space-y-1.5">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">Carbon Content</Label>
-                              <Input className="h-9 text-xs" value={prod.carbon_content} onChange={e => updateTechProduct(idx, 'carbon_content', e.target.value)} />
-                            </div>
-                            <div className="space-y-1.5">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">Sulphur</Label>
-                              <Input className="h-9 text-xs" value={prod.sulphur} onChange={e => updateTechProduct(idx, 'sulphur', e.target.value)} />
-                            </div>
-                            <div className="space-y-1.5">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">Sediment</Label>
-                              <Input className="h-9 text-xs" value={prod.sediment} onChange={e => updateTechProduct(idx, 'sediment', e.target.value)} />
-                            </div>
+
+                            {isTuttiFutti ? (
+                              <>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Dry</Label>
+                                  <Input className="h-9 text-xs bg-white" placeholder="Enter Dry spec" value={prod.density} onChange={e => updateTechProduct(idx, 'density', e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Sugar Content</Label>
+                                  <Select value={prod.gcv} onValueChange={val => updateTechProduct(idx, 'gcv', val)}>
+                                    <SelectTrigger className="bg-white border-slate-300 text-xs h-9">
+                                      <SelectValue placeholder="Select Sugar Content" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-white">
+                                      <SelectItem value="Less">Less</SelectItem>
+                                      <SelectItem value="Medium">Medium</SelectItem>
+                                      <SelectItem value="High">High</SelectItem>
+                                      <SelectItem value="Syrupy">Syrupy</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Shelf Life</Label>
+                                  <Select value={prod.flash_point} onValueChange={val => updateTechProduct(idx, 'flash_point', val)}>
+                                    <SelectTrigger className="bg-white border-slate-300 text-xs h-9">
+                                      <SelectValue placeholder="Select Shelf Life" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-white">
+                                      <SelectItem value="3 Months">3 Months</SelectItem>
+                                      <SelectItem value="6 Months">6 Months</SelectItem>
+                                      <SelectItem value="12 Months">12 Months</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">pH</Label>
+                                  <Input className="h-9 text-xs bg-white" placeholder="Enter pH" value={prod.moisture} onChange={e => updateTechProduct(idx, 'moisture', e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Size</Label>
+                                  <Select value={prod.carbon_content} onValueChange={val => updateTechProduct(idx, 'carbon_content', val)}>
+                                    <SelectTrigger className="bg-white border-slate-300 text-xs h-9">
+                                      <SelectValue placeholder="Select Size" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-white">
+                                      <SelectItem value="4mm">4mm</SelectItem>
+                                      <SelectItem value="6mm">6mm</SelectItem>
+                                      <SelectItem value="8mm">8mm</SelectItem>
+                                      <SelectItem value="10mm">10mm</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Cocoa Percentage</Label>
+                                  <Select value={prod.density} onValueChange={val => updateTechProduct(idx, 'density', val)}>
+                                    <SelectTrigger className="bg-white border-slate-300 text-xs h-9">
+                                      <SelectValue placeholder="Select Cocoa %" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-white">
+                                      <SelectItem value="10%">10%</SelectItem>
+                                      <SelectItem value="15%">15%</SelectItem>
+                                      <SelectItem value="18%">18%</SelectItem>
+                                      <SelectItem value="45%">45%</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">pH</Label>
+                                  <Input className="h-9 text-xs bg-white" placeholder="Enter pH" value={prod.moisture} onChange={e => updateTechProduct(idx, 'moisture', e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Ganache</Label>
+                                  <Input className="h-9 text-xs bg-white" placeholder="Enter Ganache" value={prod.gcv} onChange={e => updateTechProduct(idx, 'gcv', e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Truffle</Label>
+                                  <Input className="h-9 text-xs bg-white" placeholder="Enter Truffle" value={prod.flash_point} onChange={e => updateTechProduct(idx, 'flash_point', e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Viscosity</Label>
+                                  <Input className="h-9 text-xs bg-white" placeholder="Enter Viscosity" value={prod.carbon_content} onChange={e => updateTechProduct(idx, 'carbon_content', e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Micron (Particle Size)</Label>
+                                  <Input className="h-9 text-xs bg-white" placeholder="Enter Micron" value={prod.sulphur} onChange={e => updateTechProduct(idx, 'sulphur', e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <Label className="text-[11px] uppercase font-bold text-slate-800">Color</Label>
+                                  <Select value={prod.sediment} onValueChange={val => updateTechProduct(idx, 'sediment', val)}>
+                                    <SelectTrigger className="bg-white border-slate-300 text-xs h-9">
+                                      <SelectValue placeholder="Select Color" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-white">
+                                      <SelectItem value="Very Dark">Very Dark</SelectItem>
+                                      <SelectItem value="Less Dark">Less Dark</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </>
+                            )}
                             <div className="space-y-1.5 lg:col-span-3">
-                              <Label className="text-[10px] uppercase font-bold text-slate-500">Remarks in Detail</Label>
-                              <Textarea className="min-h-[60px] text-xs" value={prod.remarks} onChange={e => updateTechProduct(idx, 'remarks', e.target.value)} />
+                              <Label className="text-[11px] uppercase font-bold text-slate-800">Remarks in Detail</Label>
+                              <Textarea className="min-h-[60px] text-xs bg-white" value={prod.remarks} onChange={e => updateTechProduct(idx, 'remarks', e.target.value)} />
                             </div>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                       
                       {techProducts.length === 0 && (
                         <div className="text-center p-8 bg-white border border-dashed border-slate-300 rounded-xl">
@@ -1244,34 +1394,73 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Sample Actual Date</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Sample Actual Date</Label>
                     <Input type="date" value={formData.sample_actual_date || new Date().toISOString().split('T')[0]} disabled className="h-11 text-sm bg-slate-50 border-slate-300" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Product Name</Label>
-                    <Select value={formData.sample_product_name} onValueChange={(val) => setFormData(p => ({ ...p, sample_product_name: val }))}>
-                      <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
-                        <SelectValue placeholder="Select Product" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white max-h-60">
-                        {masterProducts.length > 0 ? masterProducts.map(p => (
-                          <SelectItem key={p} value={p} className="text-sm font-medium">{p}</SelectItem>
-                        )) : (
-                          <div className="p-2 text-xs text-slate-500 text-center">Loading products...</div>
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Product Name</Label>
+                    {(() => {
+                      const selectedSampleProducts = (formData.sample_product_name || selectedProducts.join(', '))
+                        .split(',')
+                        .map(s => s.trim())
+                        .filter(Boolean);
+                      const toggleSampleProduct = (prod: string) => {
+                        const updated = selectedSampleProducts.includes(prod)
+                          ? selectedSampleProducts.filter(p => p !== prod)
+                          : [...selectedSampleProducts, prod];
+                        setFormData(p => ({ ...p, sample_product_name: updated.join(', ') }));
+                      };
+                      return (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="w-full justify-between h-auto min-h-[44px] py-2 bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-normal text-left"
+                            >
+                              <div className="flex flex-wrap gap-1.5 items-center">
+                                {selectedSampleProducts.length > 0 ? (
+                                  selectedSampleProducts.map(p => (
+                                    <Badge key={p} className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border-none font-medium px-2 py-0.5 text-xs">
+                                      {p}
+                                    </Badge>
+                                  ))
+                                ) : (
+                                  <span className="text-slate-400 text-sm">Select Product</span>
+                                )}
+                              </div>
+                              <ChevronDown size={16} className="text-slate-400 shrink-0 ml-2" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent className="w-[340px] bg-white max-h-60 overflow-y-auto z-50">
+                            {masterProducts.length > 0 ? masterProducts.map(prod => (
+                              <DropdownMenuCheckboxItem
+                                key={prod}
+                                checked={selectedSampleProducts.includes(prod)}
+                                onCheckedChange={() => toggleSampleProduct(prod)}
+                                onSelect={(e) => e.preventDefault()}
+                                className="text-sm font-medium"
+                              >
+                                {prod}
+                              </DropdownMenuCheckboxItem>
+                            )) : (
+                              <div className="p-2 text-xs text-slate-500 text-center">Loading products...</div>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      );
+                    })()}
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Qty</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Qty</Label>
                     <Input value={formData.sample_qty} onChange={e => setFormData(p => ({ ...p, sample_qty: e.target.value }))} placeholder="Enter Qty" className="h-11 text-sm bg-white" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Sample Dispatch Date</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Sample Dispatch Date</Label>
                     <Input type="date" value={formData.sample_dispatch_date} onChange={e => setFormData(p => ({ ...p, sample_dispatch_date: e.target.value }))} className="h-11 text-sm bg-white" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Sample Status</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Sample Status</Label>
                     <Select value={formData.sample_status} onValueChange={(val) => setFormData(p => ({ ...p, sample_status: val }))}>
                       <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                         <SelectValue placeholder="Select Status" />
@@ -1288,15 +1477,15 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                     </Select>
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Remark If-Any</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Remark If-Any</Label>
                     <Textarea value={formData.sample_remark} onChange={e => setFormData(p => ({ ...p, sample_remark: e.target.value }))} placeholder="Any remarks about sample" className="bg-white min-h-[80px] text-sm" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Attachment</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Attachment</Label>
                     <div className="relative">
                       <input type="file" id="sample-attachment-upload" className="hidden" onChange={(e) => handleFileUpload(e, 'sample_attachment', setUploadingSampleAttachment)} disabled={uploadingSampleAttachment} />
                       <Button type="button" variant="outline" className={`h-11 w-full flex items-center justify-center gap-2 ${formData.sample_attachment ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`} onClick={() => document.getElementById('sample-attachment-upload')?.click()}>
-                        {uploadingSampleAttachment ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.sample_attachment ? <><FileCheck size={16}/><span>Attachment Uploaded</span></> : <><Upload size={16} className="text-indigo-600" /><span>Upload Attachment</span></>}
+                        {uploadingSampleAttachment ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.sample_attachment ? <><FileCheck size={16}/><span>Attachment Uploaded</span></> : <><Upload size={16} className="text-emerald-600" /><span>Upload Attachment</span></>}
                       </Button>
                     </div>
                   </div>
@@ -1312,7 +1501,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Status</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Status</Label>
                     <Select value={formData.negotiation_status} onValueChange={(val) => setFormData(p => ({ ...p, negotiation_status: val }))}>
                       <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                         <SelectValue placeholder="Select Status" />
@@ -1338,17 +1527,17 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                   {formData.negotiation_status !== 'Reschedule' && (
                     <>
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Quotation Upload</Label>
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Quotation Upload</Label>
                         <div className="relative">
                           <input type="file" id="quotation-upload" className="hidden" onChange={(e) => handleFileUpload(e, 'quotation_url', setUploadingQuotation)} disabled={uploadingQuotation} />
                           <Button type="button" variant="outline" className={`h-11 w-full flex items-center justify-center gap-2 ${formData.quotation_url ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`} onClick={() => document.getElementById('quotation-upload')?.click()}>
-                            {uploadingQuotation ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.quotation_url ? <><FileCheck size={16}/><span>Quotation Uploaded</span></> : <><Upload size={16} className="text-indigo-600" /><span>Upload Quotation</span></>}
+                            {uploadingQuotation ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.quotation_url ? <><FileCheck size={16}/><span>Quotation Uploaded</span></> : <><Upload size={16} className="text-emerald-600" /><span>Upload Quotation</span></>}
                           </Button>
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Unit</Label>
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Unit</Label>
                         <Select value={formData.unit} onValueChange={(val) => setFormData(p => ({ ...p, unit: val }))}>
                           <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                             <SelectValue placeholder="Select Unit" />
@@ -1362,17 +1551,17 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Final Price</Label>
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Final Price</Label>
                         <Input value={formData.final_price} onChange={e => setFormData(p => ({ ...p, final_price: e.target.value }))} className="h-11 text-sm bg-white" placeholder="Enter Final Price" />
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Quantity</Label>
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Quantity</Label>
                         <Input value={formData.quantity} onChange={e => setFormData(p => ({ ...p, quantity: e.target.value }))} className="h-11 text-sm bg-white" placeholder="Enter Quantity" />
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Payment Terms</Label>
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Payment Terms</Label>
                         <Select value={formData.payment_terms} onValueChange={(val) => setFormData(p => ({ ...p, payment_terms: val }))}>
                           <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                             <SelectValue placeholder="Select Payment Terms" />
@@ -1386,12 +1575,12 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Delivery Schedule</Label>
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Delivery Schedule</Label>
                         <Input value={formData.delivery_schedule} onChange={e => setFormData(p => ({ ...p, delivery_schedule: e.target.value }))} className="h-11 text-sm bg-white" placeholder="Enter Delivery Schedule" />
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Party Type classification</Label>
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Party Type classification</Label>
                         <Select value={formData.party_type} onValueChange={(val) => setFormData(p => ({ ...p, party_type: val }))}>
                           <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                             <SelectValue placeholder="Select Party Type" />
@@ -1405,11 +1594,11 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Kit Attachment</Label>
+                        <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Kit Attachment</Label>
                         <div className="relative">
                           <input type="file" id="neg-kit-upload" className="hidden" onChange={(e) => handleFileUpload(e, 'negotiation_kit_url', setUploadingNegKit)} disabled={uploadingNegKit} />
                           <Button type="button" variant="outline" className={`h-11 w-full flex items-center justify-center gap-2 ${formData.negotiation_kit_url ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`} onClick={() => document.getElementById('neg-kit-upload')?.click()}>
-                            {uploadingNegKit ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.negotiation_kit_url ? <><FileCheck size={16}/><span>Kit Uploaded</span></> : <><Upload size={16} className="text-indigo-600" /><span>Upload Kit</span></>}
+                            {uploadingNegKit ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.negotiation_kit_url ? <><FileCheck size={16}/><span>Kit Uploaded</span></> : <><Upload size={16} className="text-emerald-600" /><span>Upload Kit</span></>}
                           </Button>
                         </div>
                       </div>
@@ -1419,7 +1608,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
 
                 {formData.negotiation_status !== 'Reschedule' && (
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Remark if-Any</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Remark if-Any</Label>
                     <Textarea value={formData.negotiation_remark} onChange={e => setFormData(p => ({ ...p, negotiation_remark: e.target.value }))} className="min-h-[80px] text-sm bg-white" placeholder="Enter remarks..." />
                   </div>
                 )}
@@ -1434,17 +1623,17 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Order Copy Attached (Url)</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Order Copy Attached (Url)</Label>
                     <div className="relative">
                       <input type="file" id="order-copy-upload" className="hidden" onChange={(e) => handleFileUpload(e, 'order_copy_url', setUploadingOrderCopy)} disabled={uploadingOrderCopy} />
                       <Button type="button" variant="outline" className={`h-11 w-full flex items-center justify-center gap-2 ${formData.order_copy_url ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`} onClick={() => document.getElementById('order-copy-upload')?.click()}>
-                        {uploadingOrderCopy ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.order_copy_url ? <><FileCheck size={16}/><span>Order Copy Uploaded</span></> : <><Upload size={16} className="text-indigo-600" /><span>Upload Order Copy</span></>}
+                        {uploadingOrderCopy ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.order_copy_url ? <><FileCheck size={16}/><span>Order Copy Uploaded</span></> : <><Upload size={16} className="text-emerald-600" /><span>Upload Order Copy</span></>}
                       </Button>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Delivery In</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Delivery In</Label>
                     <Select value={formData.delivery_in} onValueChange={(val) => setFormData(p => ({ ...p, delivery_in: val }))}>
                       <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                         <SelectValue placeholder="Select Delivery In" />
@@ -1458,43 +1647,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Unloading</Label>
-                    <Select value={formData.unloading} onValueChange={(val) => setFormData(p => ({ ...p, unloading: val }))}>
-                      <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
-                        <SelectValue placeholder="Select Unloading" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white max-h-60">
-                        {masterUnloading.map((u, i) => (
-                          <SelectItem key={i} value={u}>{u}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Motor / Pump Requirement</Label>
-                    <div className="space-y-2">
-                      <Select value={motorPumpYesNo} onValueChange={(val) => {
-                        setMotorPumpYesNo(val as any);
-                        if (val === 'No') setFormData(p => ({ ...p, motor_pump_requirement: 'No' }));
-                        else setFormData(p => ({ ...p, motor_pump_requirement: '' }));
-                      }}>
-                        <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
-                          <SelectValue placeholder="Yes / No" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-white">
-                          <SelectItem value="Yes">Yes</SelectItem>
-                          <SelectItem value="No">No</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {motorPumpYesNo === 'Yes' && (
-                        <Input value={formData.motor_pump_requirement === 'No' ? '' : formData.motor_pump_requirement} onChange={e => setFormData(p => ({ ...p, motor_pump_requirement: e.target.value }))} className="h-11 text-sm bg-white" placeholder="Specify Requirement" />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Transport</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Transport</Label>
                     <Select value={formData.transport} onValueChange={(val) => setFormData(p => ({ ...p, transport: val }))}>
                       <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                         <SelectValue placeholder="Select Transport" />
@@ -1508,7 +1661,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Order Status</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Order Status</Label>
                     <Select value={formData.order_status} onValueChange={(val) => setFormData(p => ({ ...p, order_status: val }))}>
                       <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                         <SelectValue placeholder="Select Order Status" />
@@ -1522,16 +1675,16 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                   </div>
 
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Any Specific Instructions / Remark</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Any Specific Instructions / Remark</Label>
                     <Textarea value={formData.order_remark} onChange={e => setFormData(p => ({ ...p, order_remark: e.target.value }))} className="bg-white border-slate-300 text-sm min-h-[80px]" placeholder="Enter Remarks" />
                   </div>
 
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Attachment</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Attachment</Label>
                     <div className="relative">
                       <input type="file" id="order-attachment-upload" className="hidden" onChange={(e) => handleFileUpload(e, 'order_attachment_url', setUploadingOrderAttachment)} disabled={uploadingOrderAttachment} />
                       <Button type="button" variant="outline" className={`h-11 w-full flex items-center justify-center gap-2 ${formData.order_attachment_url ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-50 border-slate-300 hover:bg-slate-100'}`} onClick={() => document.getElementById('order-attachment-upload')?.click()}>
-                        {uploadingOrderAttachment ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.order_attachment_url ? <><FileCheck size={16}/><span>Attachment Uploaded</span></> : <><Upload size={16} className="text-indigo-600" /><span>Upload Attachment</span></>}
+                        {uploadingOrderAttachment ? <><Loader2 size={16} className="animate-spin text-slate-400" /><span>Uploading...</span></> : formData.order_attachment_url ? <><FileCheck size={16}/><span>Attachment Uploaded</span></> : <><Upload size={16} className="text-emerald-600" /><span>Upload Attachment</span></>}
                       </Button>
                     </div>
                   </div>
@@ -1547,7 +1700,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Lost Reason</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Lost Reason</Label>
                     <Select value={formData.close_reason} onValueChange={(val) => setFormData(p => ({ ...p, close_reason: val }))}>
                       <SelectTrigger className="bg-white border-slate-300 text-sm h-11">
                         <SelectValue placeholder="Select Reason" />
@@ -1563,7 +1716,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Close Remark</Label>
+                    <Label className="text-[11px] uppercase font-bold text-slate-800 tracking-wider">Close Remark</Label>
                     <Textarea value={formData.close_remark} onChange={e => setFormData(p => ({ ...p, close_remark: e.target.value }))} className="min-h-[80px] text-sm bg-white" placeholder="Enter additional details for closure..." />
                   </div>
                 </div>
@@ -1572,7 +1725,19 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
           </form>
         </div>
 
-        <div className="px-6 py-5 border-t border-slate-100 bg-slate-50/50 flex gap-3 justify-end mt-auto shrink-0">
+        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-wrap gap-3 justify-end items-center mt-auto shrink-0">
+          {user?.role === 'ADMIN' && originalStage !== LeadStatus.LEAD && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isReverting || isSaving}
+              onClick={handleRevertStage}
+              className="mr-auto border-rose-300 text-rose-600 hover:bg-rose-50 hover:text-rose-700 font-heading font-bold text-xs uppercase tracking-wider gap-1.5"
+            >
+              <RotateCcw size={14} className={isReverting ? 'animate-spin' : ''} />
+              {isReverting ? 'Reverting...' : 'Revert 1 Stage'}
+            </Button>
+          )}
           <Button 
             type="button"
             variant="outline"
@@ -1585,7 +1750,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
             type="submit"
             form="cold-lead-form"
             disabled={isSaving}
-            className="w-48 bg-indigo-600 hover:bg-indigo-700 text-white font-heading font-bold text-xs uppercase tracking-widest shadow-md shadow-indigo-500/20"
+            className="w-48 bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-bold text-xs uppercase tracking-widest shadow-md shadow-emerald-500/20"
           >
             {isSaving ? "Saving..." : "Save Data"}
           </Button>
@@ -1625,7 +1790,7 @@ export default function ColdLeadFormDialog({ lead, isOpen, onClose, onSuccess, p
                 disabled={uploadingMeeting}
                 className="w-20 h-20 bg-white hover:bg-slate-100 rounded-full border-8 border-slate-300/40 flex items-center justify-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
               >
-                <div className="w-12 h-12 bg-indigo-600 rounded-full flex items-center justify-center">
+                <div className="w-12 h-12 bg-emerald-600 rounded-full flex items-center justify-center">
                   <Camera className="text-white" size={24} />
                 </div>
               </button>

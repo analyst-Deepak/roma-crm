@@ -1,8 +1,8 @@
-name = "crm"
+name = "mute-bread-fd08"
 main = "src/worker/index.ts"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
-account_id = "5f396947cc8d0dd9572e3280aae25279"
+account_id = "0f9e54b84191b44eced38650e8bf5a72"
 
 [assets]
 directory = "./dist"
@@ -12,7 +12,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "crm"
-database_id = "590271c5-b3e6-435b-bf73-99eff1061168"
+database_id = "4dae1a93-8b4a-4745-8fa0-97d429764ed8"
 
 [vars]
 JWT_SECRET = "piramal-crm-super-secret-key-2026"

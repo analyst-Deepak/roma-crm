@@ -4738,6 +4738,162 @@ app.delete("/api/leads/:id", authMiddleware, authorizeRoles("ADMIN", "CRM"), asy
     return c.json({ error: err.message }, 500);
   }
 });
+app.post("/api/leads/:id/revert-stage", authMiddleware, authorizeRoles("ADMIN"), async (c) => {
+  try {
+    const id = c.req.param("id");
+    const lead = await c.env.DB.prepare("SELECT * FROM NEW_FMS WHERE id = ?").bind(id).first();
+    if (!lead) return c.json({ error: "Lead not found" }, 404);
+    const stageUpper = String(lead.stage || "").toUpperCase();
+    const fieldsToClear = [];
+    let revertedToStage = "LEAD";
+    let deleteProductNegotiations = false;
+    const clearLead = () => {
+      fieldsToClear.push(
+        "lead_actual_date = ''",
+        "lead_status = ''",
+        "product_details = ''",
+        "mcb_requirement_url = ''",
+        "pain_points = ''",
+        "kit_url = ''",
+        "meeting_followup_date = ''"
+      );
+    };
+    const clearMeeting = (clearPlanned = true) => {
+      if (clearPlanned) fieldsToClear.push("meeting_planned_date = ''");
+      fieldsToClear.push(
+        "meeting_actual_date = ''",
+        "meeting_status = ''",
+        "discussion_points = ''",
+        "meeting_person_name = ''",
+        "meeting_contact_number = ''",
+        "bullet_point_remarks = ''",
+        "picture_of_meeting_url = ''"
+      );
+    };
+    const clearSample = (clearPlanned = true) => {
+      if (clearPlanned) fieldsToClear.push("sample_planned_date = ''");
+      fieldsToClear.push(
+        "sample_actual_date = ''",
+        "sample_status = ''",
+        "sample_product_name = ''",
+        "sample_qty = ''",
+        "sample_dispatch_date = ''",
+        "sample_remark = ''",
+        "sample_attachment = ''"
+      );
+    };
+    const clearTech = (clearPlanned = true) => {
+      if (clearPlanned) fieldsToClear.push("tech_planned_date = ''");
+      fieldsToClear.push(
+        "tech_actual_date = ''",
+        "tech_status = ''",
+        "tech_kit_attachment_url = ''",
+        "tech_kit_url = ''",
+        "tech_product = ''",
+        "tech_density = ''",
+        "tech_gcv = ''",
+        "tech_flash_point = ''",
+        "tech_moisture = ''",
+        "tech_carbon_content = ''",
+        "tech_sulphur = ''",
+        "tech_remarks = ''",
+        "tech_sediment = ''"
+      );
+      deleteProductNegotiations = true;
+    };
+    const clearNegotiation = (clearPlanned = true) => {
+      if (clearPlanned) fieldsToClear.push("negotiation_planned_date = ''");
+      fieldsToClear.push(
+        "negotiation_actual_date = ''",
+        "negotiation_status = ''",
+        "quotation_url = ''",
+        "unit = ''",
+        "final_price = ''",
+        "quantity = ''",
+        "payment_terms = ''",
+        "delivery_schedule = ''",
+        "party_type = ''",
+        "negotiation_remark = ''",
+        "negotiation_kit_url = ''"
+      );
+    };
+    const clearOrder = (clearPlanned = true) => {
+      if (clearPlanned) fieldsToClear.push("order_planned_date = ''");
+      fieldsToClear.push(
+        "order_actual_date = ''",
+        "order_copy_url = ''",
+        "delivery_in = ''",
+        "unloading = ''",
+        "motor_pump_requirement = ''",
+        "transport = ''",
+        "order_remark = ''",
+        "order_attachment_url = ''",
+        "order_status = ''"
+      );
+    };
+    if (lead.closed_at || stageUpper === "CLOSED") {
+      fieldsToClear.push("closed_at = ''", "close_reason = ''", "close_remark = ''");
+      if (lead.order_planned_date) {
+        clearOrder(false);
+        revertedToStage = "ORDER";
+      } else if (lead.negotiation_planned_date) {
+        clearNegotiation(false);
+        revertedToStage = "NEGOTIATION";
+      } else if (lead.tech_planned_date) {
+        clearTech(false);
+        revertedToStage = "TECHNICAL_DISCUSSION";
+      } else if (lead.sample_planned_date) {
+        clearSample(false);
+        revertedToStage = "SAMPLE";
+      } else if (lead.meeting_planned_date) {
+        clearMeeting(false);
+        revertedToStage = "MEETING";
+      } else {
+        clearLead();
+        revertedToStage = "LEAD";
+      }
+    } else if (lead.order_planned_date) {
+      if (lead.order_actual_date) {
+        clearOrder(false);
+        revertedToStage = "ORDER";
+      } else {
+        clearOrder(true);
+        clearNegotiation(false);
+        revertedToStage = "NEGOTIATION";
+      }
+    } else if (lead.negotiation_planned_date) {
+      clearNegotiation(true);
+      clearTech(false);
+      revertedToStage = "TECHNICAL_DISCUSSION";
+    } else if (lead.tech_planned_date) {
+      clearTech(true);
+      clearSample(false);
+      revertedToStage = "SAMPLE";
+    } else if (lead.sample_planned_date) {
+      clearSample(true);
+      clearMeeting(false);
+      revertedToStage = "MEETING";
+    } else if (lead.meeting_planned_date) {
+      clearMeeting(true);
+      clearLead();
+      revertedToStage = "LEAD";
+    } else {
+      return c.json({ error: "Lead is already at the first stage (LEAD)" }, 400);
+    }
+    fieldsToClear.push("reschedule_date = ''");
+    if (deleteProductNegotiations) {
+      await c.env.DB.prepare("DELETE FROM Product_Negotiation WHERE lead_id = ?").bind(id).run();
+    }
+    await c.env.DB.prepare(
+      `UPDATE NEW_FMS SET stage = ?, ${fieldsToClear.join(", ")}, updated_at = datetime('now', 'localtime') WHERE id = ?`
+    ).bind(revertedToStage, id).run();
+    cachedLeads = null;
+    cachedLeadsTimestamp = 0;
+    return c.json({ success: true, id, stage: revertedToStage });
+  } catch (err) {
+    return c.json({ error: err.message }, 500);
+  }
+});
 app.get("/api/history/:leadId", authMiddleware, async (c) => {
   try {
     const leadId = c.req.param("leadId");
@@ -4999,7 +5155,7 @@ app.get("/api/stats", authMiddleware, async (c) => {
 app.get("/api/master-data", authMiddleware, async (c) => {
   try {
     const now = Date.now();
-    if (cachedMasterData && now - cachedMasterTimestamp < MASTER_CACHE_TTL) {
+    if (cachedMasterData && cachedMasterData.length > 0 && now - cachedMasterTimestamp < MASTER_CACHE_TTL) {
       return c.json(cachedMasterData);
     }
     const { results } = await c.env.DB.prepare("SELECT * FROM Master").all();

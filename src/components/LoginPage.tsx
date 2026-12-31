@@ -94,8 +94,10 @@ export default function LoginPage() {
           transition={{ duration: 0.8, ease: "easeOut" }}
           className="z-10 flex items-center gap-3"
         >
-          <div className="h-11 rounded-xl overflow-hidden border border-emerald-400/25 shadow-lg bg-gradient-to-r from-emerald-500/20 to-teal-500/20 backdrop-blur-md px-3.5 py-1.5 flex items-center">
-            <img src="/romas-logo.jpg" alt="ROMAS" className="h-8 w-auto object-contain grayscale contrast-[3.5] mix-blend-screen" />
+          <div className="flex items-center gap-3">
+            <img src="/romas-logo.png" alt="ROMAS" className="h-9 w-auto object-contain" />
+            <span className="h-5 w-px bg-white/20" />
+            <span className="text-xs font-heading font-bold uppercase tracking-[0.25em] text-emerald-400">CRM</span>
           </div>
         </motion.div>
 
@@ -506,8 +508,8 @@ export default function LoginPage() {
             transition={{ duration: 0.6, type: "spring", stiffness: 200 }}
             className="relative mb-3"
           >
-            <div className="relative h-14 px-5 py-2.5 bg-white/15 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-xl border border-white/30">
-              <img src="/romas-logo.jpg" alt="ROMAS" className="h-9 w-auto object-contain grayscale contrast-[3.5] mix-blend-screen" />
+            <div className="relative px-4 py-2 flex items-center justify-center">
+              <img src="/romas-logo.png" alt="ROMAS" className="h-10 w-auto object-contain drop-shadow-md" />
             </div>
           </motion.div>
 

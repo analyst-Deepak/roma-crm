@@ -245,8 +245,9 @@ export default function LeadsTable() {
     };
     data.forEach(lead => {
       const st = getLeadCurrentStage(lead);
-      if (counts[st.key] !== undefined) {
-        counts[st.key]++;
+      const countKey = st.key === 'cold' ? 'lead' : st.key;
+      if (counts[countKey] !== undefined) {
+        counts[countKey]++;
       }
     });
     return counts;
@@ -341,7 +342,8 @@ export default function LeadsTable() {
       if (isAllStagesView) {
         if (selectedStageFilter && selectedStageFilter !== 'ALL') {
           const st = getLeadCurrentStage(lead);
-          if (st.key.toLowerCase() !== selectedStageFilter.toLowerCase()) {
+          const stageFilterKey = st.key === 'cold' ? 'lead' : st.key;
+          if (stageFilterKey.toLowerCase() !== selectedStageFilter.toLowerCase()) {
             return false;
           }
         }
@@ -355,7 +357,7 @@ export default function LeadsTable() {
 
         if (stageKey === 'lead' || stageKey === 'cold') {
           const st = getLeadCurrentStage(lead);
-          if (st.key !== 'lead') return false;
+          if (st.key !== 'lead' && st.key !== 'cold') return false;
         } else if (stageKey === 'meeting') {
           const hasPlanned = !!(lead.meeting_planned_date);
           const hasActual = !!(lead.meeting_actual_date);

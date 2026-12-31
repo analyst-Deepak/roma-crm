@@ -135,7 +135,7 @@ function ProfilePictureDialog({ children }: { children: ReactNode }) {
   );
 }
 
-export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collapsed = false, onToggleCollapse }: { className?: string, onNewLead: () => void, isMobile?: boolean, onNavItemClick?: () => void, collapsed?: boolean, onToggleCollapse?: () => void }) {
+export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collapsed = false, onToggleCollapse, stageCounts }: { className?: string, onNewLead: () => void, isMobile?: boolean, onNavItemClick?: () => void, collapsed?: boolean, onToggleCollapse?: () => void, stageCounts?: Record<string, number> }) {
   const { user, logout } = useAuth();
   const location = useLocation();
 
@@ -150,14 +150,14 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collap
   ];
 
   const pipelineStages = [
-    { name: 'All Leads', icon: Layers, path: '/pipeline/all' },
-    { name: 'Lead', icon: UserPlus, path: '/pipeline/lead' },
-    { name: 'Meeting', icon: Calendar, path: '/pipeline/meeting' },
-    { name: 'Sample', icon: Package, path: '/pipeline/sample' },
-    { name: 'Technical Discussion', icon: Cpu, path: '/pipeline/tech' },
-    { name: 'Negotiation', icon: Handshake, path: '/pipeline/negotiation' },
-    { name: 'Order', icon: ShoppingCart, path: '/pipeline/order' },
-    { name: 'Lost Lead', icon: XCircle, path: '/pipeline/closed' },
+    { key: 'all', name: 'All Leads', icon: Layers, path: '/pipeline/all' },
+    { key: 'lead', name: 'Lead', icon: UserPlus, path: '/pipeline/lead' },
+    { key: 'meeting', name: 'Meeting', icon: Calendar, path: '/pipeline/meeting' },
+    { key: 'sample', name: 'Sample', icon: Package, path: '/pipeline/sample' },
+    { key: 'tech', name: 'Technical Discussion', icon: Cpu, path: '/pipeline/tech' },
+    { key: 'negotiation', name: 'Negotiation', icon: Handshake, path: '/pipeline/negotiation' },
+    { key: 'order', name: 'Order', icon: ShoppingCart, path: '/pipeline/order' },
+    { key: 'closed', name: 'Lost Lead', icon: XCircle, path: '/pipeline/closed' },
   ];
 
   const filteredMenu = menuItems.filter(item => !item.roles || (user && item.roles.includes(user.role)));
@@ -167,12 +167,14 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collap
         <div className={`flex items-center ${collapsed && !isMobile ? 'flex-col gap-2 px-2 py-4' : 'justify-between px-4 py-4'} `}>
           <Link to="/" className="flex items-center gap-2.5 group min-w-0">
             {collapsed && !isMobile ? (
-              <div className="w-10 h-10 rounded-xl overflow-hidden border border-emerald-400/30 shadow-md bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center shrink-0">
-                <img src="/romas-logo.jpg" alt="ROMAS" className="w-8 h-8 object-contain grayscale contrast-[3.5] mix-blend-screen" />
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20 border border-emerald-400/25 shrink-0">
+                <span className="font-heading font-black text-white text-base tracking-tight">R</span>
               </div>
             ) : (
-              <div className="h-10 rounded-xl overflow-hidden border border-emerald-400/20 shadow-md bg-gradient-to-r from-emerald-500/15 to-teal-500/15 px-3 py-1 flex items-center">
-                <img src="/romas-logo.jpg" alt="ROMAS" className="h-7 w-auto object-contain grayscale contrast-[3.5] mix-blend-screen" />
+              <div className="flex items-center gap-2.5 py-0.5">
+                <img src="/romas-logo.png" alt="ROMAS" className="h-7 w-auto object-contain" />
+                <span className="h-4 w-px bg-white/15" />
+                <span className="text-[10px] font-heading font-bold uppercase tracking-[0.2em] text-emerald-400">CRM</span>
               </div>
             )}
           </Link>
@@ -181,9 +183,9 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collap
               type="button"
               onClick={onToggleCollapse}
               title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+              className="w-8 h-8 rounded-lg bg-white/[0.07] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/40 text-slate-300 hover:text-emerald-300 shadow-sm flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 shrink-0 cursor-pointer"
             >
-              {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+              {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
             </button>
           )}
         </div>
@@ -251,8 +253,9 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collap
         )}
         {pipelineStages.map((item) => {
           const isActive = location.pathname === item.path;
+          const count = stageCounts ? (stageCounts[item.key] ?? 0) : 0;
           return (
-            <Link key={item.path} to={item.path} onClick={onNavItemClick} title={collapsed && !isMobile ? item.name : undefined} className="block relative">
+            <Link key={item.path} to={item.path} onClick={onNavItemClick} title={collapsed && !isMobile ? `${item.name} (${count})` : undefined} className="block relative">
               {isActive && (
                 <motion.div
                   layoutId="sidebarHighlight"
@@ -266,13 +269,25 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collap
                   ? 'text-white font-heading font-semibold' 
                   : 'hover:bg-slate-800/20 text-slate-400 hover:text-slate-200 font-heading font-medium'}
               `}>
-                <item.icon size={19} className={isActive ? 'text-emerald-400' : ''} />
-                {(!collapsed || isMobile) && <span className="text-sm">{item.name}</span>}
-                {isActive && (!collapsed || isMobile) && (
-                  <motion.div 
-                    layoutId="sidebarActiveDot"
-                    className="ml-auto w-1.5 h-1.5 bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.6)]" 
-                  />
+                <div className="relative shrink-0">
+                  <item.icon size={19} className={isActive ? 'text-emerald-400' : ''} />
+                  {collapsed && !isMobile && count > 0 && (
+                    <span className="absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-emerald-500 text-[#041210] text-[9px] font-mono font-bold flex items-center justify-center leading-none">
+                      {count > 99 ? '99+' : count}
+                    </span>
+                  )}
+                </div>
+                {(!collapsed || isMobile) && <span className="text-sm truncate">{item.name}</span>}
+                {(!collapsed || isMobile) && (
+                  <span className={`ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold leading-none ${
+                    isActive
+                      ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'
+                      : count > 0
+                        ? 'bg-white/10 text-slate-200'
+                        : 'bg-white/[0.04] text-slate-500'
+                  }`}>
+                    {count}
+                  </span>
                 )}
               </div>
             </Link>
@@ -605,6 +620,35 @@ export function Shell({ children }: LayoutProps) {
     }
   }, [leads, todayMeetings, todayFollowups, hasNotified]);
 
+  const stageCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: leads.length,
+      lead: 0,
+      meeting: 0,
+      sample: 0,
+      tech: 0,
+      negotiation: 0,
+      order: 0,
+      closed: 0,
+    };
+    leads.forEach((l) => {
+      const stageUpper = String(l.stage || l.status || '').toUpperCase();
+      if (l.closed_at || stageUpper === 'CLOSED') {
+        counts.closed++;
+        return;
+      }
+      if (l.order_planned_date && !l.order_actual_date) { counts.order++; return; }
+      if (l.negotiation_planned_date && !l.negotiation_actual_date) { counts.negotiation++; return; }
+      if (l.tech_planned_date && !l.tech_actual_date) { counts.tech++; return; }
+      if (l.sample_planned_date && !l.sample_actual_date) { counts.sample++; return; }
+      if (l.meeting_planned_date && !l.meeting_actual_date) { counts.meeting++; return; }
+      if (!l.lead_actual_date) {
+        counts.lead++;
+      }
+    });
+    return counts;
+  }, [leads]);
+
   const mobileNavItems = [
     { icon: Home, path: '/', label: 'Home' },
     { icon: Layers, path: '/other', label: 'Other' },
@@ -621,6 +665,7 @@ export function Shell({ children }: LayoutProps) {
           onNewLead={() => setIsNewLeadOpen(true)} 
           collapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
+          stageCounts={stageCounts}
         />
       </div>
 
@@ -643,6 +688,7 @@ export function Shell({ children }: LayoutProps) {
                     setIsMobileMenuOpen(false);
                   }} 
                   onNavItemClick={() => setIsMobileMenuOpen(false)}
+                  stageCounts={stageCounts}
                 />
               </SheetContent>
             </Sheet>

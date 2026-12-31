@@ -61,11 +61,11 @@ function SearchableSelect({ options, value, onChange, placeholder, disabled, onS
   return (
     <div ref={wrapperRef} className="relative w-full">
       <div 
-        className={`flex items-center justify-between bg-white h-12 text-sm rounded-xl shadow-sm border px-4 cursor-pointer focus-within:ring-4 focus-within:ring-indigo-500/10 focus-within:border-indigo-500 transition-all ${disabled ? 'opacity-50 cursor-not-allowed bg-slate-50 border-slate-300 text-slate-400' : 'border-slate-300 text-slate-900'}`}
+        className={`flex items-center justify-between bg-white h-12 text-sm rounded-xl shadow-sm border px-4 cursor-pointer focus-within:ring-4 focus-within:ring-emerald-500/10 focus-within:border-emerald-500 transition-all ${disabled ? 'opacity-50 cursor-not-allowed bg-slate-50 border-slate-300 text-slate-400' : 'border-slate-300 text-slate-900'}`}
         onClick={() => !disabled && setOpen(!open)}
       >
         <span className={value ? "text-slate-900" : "text-slate-500"}>{value || placeholder}</span>
-        <ChevronDown size={16} className={`transition-transform duration-200 ${open ? 'rotate-180 text-indigo-600' : 'text-slate-400'}`} />
+        <ChevronDown size={16} className={`transition-transform duration-200 ${open ? 'rotate-180 text-emerald-600' : 'text-slate-400'}`} />
       </div>
       
       {open && (
@@ -90,7 +90,7 @@ function SearchableSelect({ options, value, onChange, placeholder, disabled, onS
               filtered.map(opt => (
                 <div 
                   key={opt}
-                  className={`px-3 py-2.5 text-sm rounded-lg cursor-pointer transition-colors ${value === opt ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium'}`}
+                  className={`px-3 py-2.5 text-sm rounded-lg cursor-pointer transition-colors ${value === opt ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium'}`}
                   onClick={() => {
                     onChange(opt);
                     setOpen(false);
@@ -420,7 +420,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
       <DialogContent className="w-[95vw] max-w-3xl bg-white border-slate-300 text-slate-900 shadow-2xl p-0 overflow-hidden rounded-2xl">
         <DialogHeader className="p-5 md:p-8 bg-slate-50 border-b border-slate-100">
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10 md:w-12 md:h-12 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-600/20">
+            <div className="w-10 h-10 md:w-12 md:h-12 bg-emerald-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-emerald-600/20">
                <Plus size={24} />
             </div>
             <div>
@@ -434,13 +434,13 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 md:gap-y-8">
             <div className="space-y-2.5">
               <Label htmlFor="party_name" className="text-[11px] font-heading uppercase font-extrabold text-slate-900 tracking-wider flex items-center gap-2">
-                <Briefcase size={14} className="text-indigo-600" /> Company / Name
+                <Briefcase size={14} className="text-emerald-600" /> Company / Name
               </Label>
               <div className="relative">
                 <Input 
                   id="party_name" 
                   placeholder="Enter Company Name" 
-                  className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
+                  className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
                   value={formData.party_name}
                   onChange={(e) => handlePartyNameChange(e.target.value)}
                   onFocus={() => {
@@ -466,14 +466,14 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                       <button
                         key={idx}
                         type="button"
-                        className="w-full px-4 py-3 text-left text-sm font-sans hover:bg-indigo-50 text-slate-700 transition-colors first:rounded-t-xl last:rounded-b-xl border-b border-slate-50 last:border-0 flex items-center justify-between group"
+                        className="w-full px-4 py-3 text-left text-sm font-sans hover:bg-emerald-50 text-slate-700 transition-colors first:rounded-t-xl last:rounded-b-xl border-b border-slate-50 last:border-0 flex items-center justify-between group"
                         onClick={() => {
                           handlePartyNameChange(party);
                           setShowSuggestions(false);
                         }}
                       >
-                        <span className="font-medium group-hover:text-indigo-600">{party}</span>
-                        <div className="text-[10px] text-slate-400 uppercase font-bold tracking-widest bg-slate-50 px-1.5 py-0.5 rounded group-hover:bg-indigo-100 group-hover:text-indigo-500 transition-colors">Existing</div>
+                        <span className="font-medium group-hover:text-emerald-600">{party}</span>
+                        <div className="text-[10px] text-slate-400 uppercase font-bold tracking-widest bg-slate-50 px-1.5 py-0.5 rounded group-hover:bg-emerald-100 group-hover:text-emerald-500 transition-colors">Existing</div>
                       </button>
                     ))}
                   </div>
@@ -482,12 +482,12 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
             </div>
             <div className="space-y-2.5">
               <Label htmlFor="person_name" className="text-[11px] font-heading uppercase font-extrabold text-slate-900 tracking-wider flex items-center gap-2">
-                <User size={14} className="text-indigo-600" /> Contact Person
+                <User size={14} className="text-emerald-600" /> Contact Person
               </Label>
               <Input 
                  id="person_name" 
                  placeholder="Full Name" 
-                 className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
+                 className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
                  value={formData.person_name}
                  onChange={(e) => setFormData({...formData, person_name: e.target.value})}
                  required
@@ -497,7 +497,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="mobile_no" className="text-[11px] font-heading uppercase font-extrabold text-slate-900 tracking-wider flex items-center gap-2">
-                  <Phone size={14} className="text-indigo-600" /> Mobile No.
+                  <Phone size={14} className="text-emerald-600" /> Mobile No.
                 </Label>
                 {duplicateLead && (
                   <span className="text-[9px] font-bold text-rose-500 animate-pulse uppercase tracking-tight">
@@ -510,7 +510,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                 <Input 
                   id="mobile_no" 
                   placeholder="00000 00000" 
-                  className={`bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all rounded-xl flex-1 ${duplicateLead ? 'border-rose-300 text-rose-600 focus:border-rose-500 focus:ring-rose-500/10' : ''}`}
+                  className={`bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all rounded-xl flex-1 ${duplicateLead ? 'border-rose-300 text-rose-600 focus:border-rose-500 focus:ring-rose-500/10' : ''}`}
                   value={formData.mobile_no}
                   onChange={(e) => handleMobileChange(e.target.value)}
                   required
@@ -529,7 +529,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
               <Input
                 id="designation"
                 placeholder="Enter Designation"
-                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
+                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
                 value={formData.designation}
                 onChange={(e) => setFormData({...formData, designation: e.target.value})}
               />
@@ -542,7 +542,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                   <Input
                     id={`additional_person_${index}`}
                     placeholder="Full Name"
-                    className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
+                    className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
                     value={contact.person_name}
                     onChange={(e) => updateAdditionalContact(index, 'person_name', e.target.value)}
                   />
@@ -552,7 +552,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                   <Input
                     id={`additional_mobile_${index}`}
                     placeholder="00000 00000"
-                    className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
+                    className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
                     value={contact.mobile_no}
                     onChange={(e) => updateAdditionalContact(index, 'mobile_no', e.target.value)}
                   />
@@ -562,7 +562,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                   <Input
                     id={`additional_designation_${index}`}
                     placeholder="Enter Designation"
-                    className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
+                    className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
                     value={contact.designation}
                     onChange={(e) => updateAdditionalContact(index, 'designation', e.target.value)}
                   />
@@ -583,7 +583,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 px-4 rounded-xl border-indigo-200 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 font-heading font-bold uppercase text-[10px] tracking-widest"
+                className="h-11 px-4 rounded-xl border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 font-heading font-bold uppercase text-[10px] tracking-widest"
                 onClick={addAdditionalContact}
               >
                 <Plus size={14} /> Add Contact
@@ -592,13 +592,13 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
 
             <div className="space-y-2.5">
               <Label htmlFor="gmail_id" className="text-[11px] font-heading uppercase font-extrabold text-slate-900 tracking-wider flex items-center gap-2">
-                <Mail size={14} className="text-indigo-600" /> Email Address
+                <Mail size={14} className="text-emerald-600" /> Email Address
               </Label>
               <Input 
                 id="gmail_id" 
                 type="email" 
                 placeholder="example@gmail.com" 
-                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
+                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all rounded-xl"
                 value={formData.gmail_id}
                 onChange={(e) => setFormData({...formData, gmail_id: e.target.value})}
               />
@@ -606,12 +606,12 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
 
             <div className="sm:col-span-2 space-y-2.5">
               <Label htmlFor="address" className="text-[11px] font-heading uppercase font-extrabold text-slate-900 tracking-wider flex items-center gap-2">
-                <MapPin size={14} className="text-indigo-600" /> Site/Office Address
+                <MapPin size={14} className="text-emerald-600" /> Site/Office Address
               </Label>
               <Textarea 
                 id="address" 
                 placeholder="Village, Street, Building Details..." 
-                className="bg-white border-slate-300 text-slate-900 min-h-[100px] focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all pt-3 px-4 rounded-xl resize-none"
+                className="bg-white border-slate-300 text-slate-900 min-h-[100px] focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all pt-3 px-4 rounded-xl resize-none"
                 value={formData.address}
                 onChange={(e) => setFormData({...formData, address: e.target.value})}
               />
@@ -619,7 +619,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
 
             <div className="space-y-2.5">
               <Label htmlFor="state" className="text-[11px] font-heading uppercase font-extrabold text-slate-900 tracking-wider flex items-center gap-2">
-                <Search size={14} className="text-indigo-600" /> State
+                <Search size={14} className="text-emerald-600" /> State
               </Label>
               <SearchableSelect
                 options={states}
@@ -631,7 +631,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
 
             <div className="space-y-2.5">
               <Label htmlFor="district" className="text-[11px] font-heading uppercase font-extrabold text-slate-900 tracking-wider flex items-center gap-2">
-                <Search size={14} className="text-indigo-600" /> District
+                <Search size={14} className="text-emerald-600" /> District
               </Label>
               <SearchableSelect
                 options={districts}
@@ -661,7 +661,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                 >
                   {uploading ? (
                     <div className="flex items-center gap-2">
-                      <Loader2 size={18} className="animate-spin text-indigo-500" />
+                      <Loader2 size={18} className="animate-spin text-emerald-500" />
                       <span>Uploading...</span>
                     </div>
                   ) : formData.mcb_kit_url ? (
@@ -671,7 +671,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
-                      <Upload size={18} className="text-indigo-500" />
+                      <Upload size={18} className="text-emerald-500" />
                       <span className="font-medium">Click to Upload File</span>
                     </div>
                   )}
@@ -680,14 +680,14 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
             </div>
             <div className="space-y-2.5">
               <Label htmlFor="source" className="text-[11px] font-heading uppercase font-extrabold text-slate-900 tracking-wider flex items-center gap-2">
-                <Zap size={14} className="text-indigo-600" /> Lead Source
+                <Zap size={14} className="text-emerald-600" /> Lead Source
               </Label>
               <div className="relative">
                 <Input 
                   id="source" 
                   list="sources-list"
                   placeholder="Select or Add Source" 
-                  className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all pr-10 rounded-xl"
+                  className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all pr-10 rounded-xl"
                   value={formData.source}
                   onChange={(e) => setFormData({...formData, source: e.target.value})}
                 />
@@ -706,7 +706,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                 id="follow_up_date" 
                 type="date"
                 required
-                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
+                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
                 value={formData.follow_up_date}
                 onChange={(e) => setFormData({...formData, follow_up_date: e.target.value})}
               />
@@ -716,7 +716,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
               <Input 
                 id="lead_start_date" 
                 type="date"
-                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
+                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
                 value={formData.lead_start_date}
                 onChange={(e) => setFormData({...formData, lead_start_date: e.target.value})}
               />
@@ -727,7 +727,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
               <Input 
                 id="gst_number" 
                 placeholder="Enter GST Number"
-                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
+                className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm px-4 transition-all rounded-xl"
                 value={formData.gst_number}
                 onChange={(e) => setFormData({...formData, gst_number: e.target.value})}
               />
@@ -748,7 +748,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
                      }));
                    }}
                  >
-                   <SelectTrigger className="bg-white border-slate-300 text-slate-900 h-12 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all rounded-xl">
+                   <SelectTrigger className="bg-white border-slate-300 text-slate-900 h-12 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all rounded-xl">
                      <SelectValue placeholder="Select Sales Person" />
                    </SelectTrigger>
                    <SelectContent className="bg-white border-slate-300 shadow-xl rounded-xl z-[100] max-h-60">
@@ -774,7 +774,7 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
               <Textarea 
                 id="last_remarks" 
                 placeholder="Brief summary of the requirement..." 
-                className="bg-white border-slate-300 text-slate-900 min-h-[110px] focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 font-sans text-sm shadow-sm transition-all pt-3 px-4 rounded-xl resize-none"
+                className="bg-white border-slate-300 text-slate-900 min-h-[110px] focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 font-sans text-sm shadow-sm transition-all pt-3 px-4 rounded-xl resize-none"
                 value={formData.last_remarks}
                 onChange={(e) => setFormData({...formData, last_remarks: e.target.value})}
               />

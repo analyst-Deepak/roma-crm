@@ -296,3 +296,39 @@ CREATE INDEX IF NOT EXISTS idx_login_email ON Login(email);
 INSERT OR IGNORE INTO Login (id, password, name, role, email)
 VALUES ('Admin', 'Admin123', 'Admin', 'ADMIN', 'admin@crm.local');
 
+-- Default Product Master (Roma Foods)
+INSERT INTO Master (product_details)
+SELECT 'Tuttifutti' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Tuttifutti');
+INSERT INTO Master (product_details)
+SELECT 'Butterscotch' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Butterscotch');
+INSERT INTO Master (product_details)
+SELECT 'Compound Slab - Dark / Milk / White' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Compound Slab - Dark / Milk / White');
+INSERT INTO Master (product_details)
+SELECT 'Compound Slab - Flavoured' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Compound Slab - Flavoured');
+INSERT INTO Master (product_details)
+SELECT 'Choco Chips - Dark' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Chips - Dark');
+INSERT INTO Master (product_details)
+SELECT 'Choco Chips - Milk' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Chips - Milk');
+INSERT INTO Master (product_details)
+SELECT 'Choco Chips - White' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Chips - White');
+INSERT INTO Master (product_details)
+SELECT 'Coins / Buttons - Dark' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Coins / Buttons - Dark');
+INSERT INTO Master (product_details)
+SELECT 'Coins / Buttons - Milk' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Coins / Buttons - Milk');
+INSERT INTO Master (product_details)
+SELECT 'Coins / Buttons - White' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Coins / Buttons - White');
+INSERT INTO Master (product_details)
+SELECT 'Choco Paste - Dark' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Paste - Dark');
+INSERT INTO Master (product_details)
+SELECT 'Choco Paste - Milk' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Paste - Milk');
+INSERT INTO Master (product_details)
+SELECT 'Choco Paste - White' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Paste - White');
+INSERT INTO Master (product_details)
+SELECT 'Choco Paste - Flavoured' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Paste - Flavoured');
+INSERT INTO Master (product_details)
+SELECT 'Choco Dip - Dark' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Dip - Dark');
+INSERT INTO Master (product_details)
+SELECT 'Choco Dip - Milk' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Dip - Milk');
+INSERT INTO Master (product_details)
+SELECT 'Choco Dip - White' WHERE NOT EXISTS (SELECT 1 FROM Master WHERE product_details = 'Choco Dip - White');
+

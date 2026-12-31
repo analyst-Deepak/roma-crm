@@ -1146,40 +1146,70 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
                                               <div className="md:col-span-2 mt-2 space-y-3">
                                                 <span className="text-[10px] font-heading uppercase font-bold text-slate-500 tracking-widest border-b pb-1 inline-block">Products Negotiated</span>
                                                 <div className="grid gap-3">
-                                                  {displayList.map((prod, idx) => (
+                                                  {displayList.map((prod, idx) => {
+                                                    const pName = prod.product_name || prod['Product Name'] || prod.product || lead.tech_product || lead.product_details || lead.product || '-';
+                                                    const isTuttiFutti = String(pName).toLowerCase().includes('tutti');
+                                                    return (
                                                     <div key={idx} className="p-3 bg-white border border-slate-200 rounded-lg text-sm grid grid-cols-2 sm:grid-cols-4 gap-3">
                                                       <div>
-                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Product Name</span>
-                                                        <span className="font-semibold text-slate-700 text-xs">{prod.product_name || prod['Product Name'] || prod.product || lead.tech_product || lead.product_details || lead.product || '-'}</span>
+                                                        <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Product Name</span>
+                                                        <span className="font-semibold text-slate-700 text-xs">{pName}</span>
                                                       </div>
-                                                      <div>
-                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Density</span>
-                                                        <span className="font-semibold text-slate-700 text-xs">{prod.density || prod['Density'] || lead.tech_density || '-'}</span>
-                                                      </div>
-                                                      <div>
-                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">GCV</span>
-                                                        <span className="font-semibold text-slate-700 text-xs">{prod.gcv || prod['GCV'] || lead.tech_gcv || '-'}</span>
-                                                      </div>
-                                                      <div>
-                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Flash Point</span>
-                                                        <span className="font-semibold text-slate-700 text-xs">{prod.flash_point || prod['Flash Point'] || lead.tech_flash_point || '-'}</span>
-                                                      </div>
-                                                      <div>
-                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Moisture</span>
-                                                        <span className="font-semibold text-slate-700 text-xs">{prod.moisture || prod['Moisture'] || lead.tech_moisture || '-'}</span>
-                                                      </div>
-                                                      <div>
-                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Carbon Content</span>
-                                                        <span className="font-semibold text-slate-700 text-xs">{prod.carbon_content || prod['Carbon Content'] || lead.tech_carbon_content || '-'}</span>
-                                                      </div>
-                                                      <div>
-                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Sulphur</span>
-                                                        <span className="font-semibold text-slate-700 text-xs">{prod.sulphur || prod['Sulphur'] || lead.tech_sulphur || '-'}</span>
-                                                      </div>
-                                                      <div>
-                                                        <span className="text-[9px] uppercase font-bold text-slate-400 block mb-0.5">Sediment</span>
-                                                        <span className="font-semibold text-slate-700 text-xs">{prod.sediment || prod['Sediment.'] || prod['Sediment'] || lead.tech_sediment || '-'}</span>
-                                                      </div>
+                                                      {isTuttiFutti ? (
+                                                        <>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Dry</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.density || prod['Density'] || lead.tech_density || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Sugar Content</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.gcv || prod['GCV'] || lead.tech_gcv || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Shelf Life</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.flash_point || prod['Flash Point'] || lead.tech_flash_point || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">pH</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.moisture || prod['Moisture'] || lead.tech_moisture || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Size</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.carbon_content || prod['Carbon Content'] || lead.tech_carbon_content || '-'}</span>
+                                                          </div>
+                                                        </>
+                                                      ) : (
+                                                        <>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Cocoa Percentage</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.density || prod['Density'] || lead.tech_density || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">pH</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.moisture || prod['Moisture'] || lead.tech_moisture || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Ganache</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.gcv || prod['GCV'] || lead.tech_gcv || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Truffle</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.flash_point || prod['Flash Point'] || lead.tech_flash_point || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Viscosity</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.carbon_content || prod['Carbon Content'] || lead.tech_carbon_content || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Micron (Particle Size)</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.sulphur || prod['Sulphur'] || lead.tech_sulphur || '-'}</span>
+                                                          </div>
+                                                          <div>
+                                                            <span className="text-[9px] uppercase font-bold text-slate-500 block mb-0.5">Color</span>
+                                                            <span className="font-semibold text-slate-700 text-xs">{prod.sediment || prod['Sediment.'] || prod['Sediment'] || lead.tech_sediment || '-'}</span>
+                                                          </div>
+                                                        </>
+                                                      )}
                                                       {(prod.remarks || prod['Remarks in Detail.'] || prod['Remarks in Detail'] || prod.kit_attachment_url || prod['Kit Attachment Url'] || lead.tech_remarks || lead.tech_kit_url) && (
                                                         <div className="col-span-2 sm:col-span-4 mt-1 border-t border-slate-100 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                           {(prod.remarks || prod['Remarks in Detail.'] || prod['Remarks in Detail'] || lead.tech_remarks) && (
@@ -1197,7 +1227,8 @@ export default function LeadDetailsSheet({ lead, isOpen, onClose, onUpdate, curr
                                                         </div>
                                                       )}
                                                     </div>
-                                                  ))}
+                                                    );
+                                                  })}
                                                 </div>
                                               </div>
                                             );

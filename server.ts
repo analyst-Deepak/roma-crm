@@ -7,7 +7,7 @@ dotenv.config();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const WORKER_API_TARGET = process.env.WORKER_API_URL || 'https://crm.square-pine-6532.workers.dev';
+const WORKER_API_TARGET = process.env.WORKER_API_URL || 'https://mute-bread-fd08.analyst-0f9.workers.dev';
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
 app.use(cors());

@@ -2067,6 +2067,53 @@ app.post('/api/settings/whatsapp', authMiddleware, authorizeRoles('ADMIN', 'CRM'
   }
 });
 
+const DEFAULT_PAGE_VISIBILITY = {
+  reports: true,
+  meetingChecklist: false,
+  todoList: false,
+  other: true,
+  allLeads: true,
+  lead: true,
+  meeting: true,
+  sample: true,
+  tech: true,
+  negotiation: true,
+  order: true,
+  closed: true,
+};
+
+app.get('/api/page-visibility', authMiddleware, async (c) => {
+  try {
+    const row = await c.env.DB.prepare(
+      `SELECT value FROM System_Settings WHERE key = 'page_visibility'`
+    ).first<{ value: string }>();
+
+    if (!row?.value) {
+      return c.json(DEFAULT_PAGE_VISIBILITY);
+    }
+
+    const parsed = JSON.parse(row.value);
+    return c.json({ ...DEFAULT_PAGE_VISIBILITY, ...parsed });
+  } catch (err: any) {
+    return c.json(DEFAULT_PAGE_VISIBILITY);
+  }
+});
+
+app.post('/api/page-visibility', authMiddleware, authorizeRoles('ADMIN'), async (c) => {
+  try {
+    const body = await c.req.json();
+    const merged = { ...DEFAULT_PAGE_VISIBILITY, ...body };
+    await c.env.DB.prepare(`
+      INSERT OR REPLACE INTO System_Settings (key, value, updated_at)
+      VALUES ('page_visibility', ?, datetime('now', 'localtime'))
+    `).bind(JSON.stringify(merged)).run();
+
+    return c.json({ success: true, visibility: merged });
+  } catch (err: any) {
+    return c.json({ error: err.message }, 500);
+  }
+});
+
 app.post('/api/settings/whatsapp/test', authMiddleware, authorizeRoles('ADMIN', 'CRM'), async (c) => {
   try {
     const { phone, config, message } = await c.req.json();

@@ -135,32 +135,53 @@ function ProfilePictureDialog({ children }: { children: ReactNode }) {
   );
 }
 
-export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collapsed = false, onToggleCollapse, stageCounts }: { className?: string, onNewLead: () => void, isMobile?: boolean, onNavItemClick?: () => void, collapsed?: boolean, onToggleCollapse?: () => void, stageCounts?: Record<string, number> }) {
+const DEFAULT_PAGE_VISIBILITY: Record<string, boolean> = {
+  reports: true,
+  meetingChecklist: false,
+  todoList: false,
+  other: true,
+  allLeads: true,
+  lead: true,
+  meeting: true,
+  sample: true,
+  tech: true,
+  negotiation: true,
+  order: true,
+  closed: true,
+};
+
+export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collapsed = false, onToggleCollapse, stageCounts, pageVisibility = DEFAULT_PAGE_VISIBILITY }: { className?: string, onNewLead: () => void, isMobile?: boolean, onNavItemClick?: () => void, collapsed?: boolean, onToggleCollapse?: () => void, stageCounts?: Record<string, number>, pageVisibility?: Record<string, boolean> }) {
   const { user, logout } = useAuth();
   const location = useLocation();
 
   const menuItems = [
     { name: 'Dashboard', icon: Home, path: '/' },
-    { name: 'Reports', icon: BarChart3, path: '/reports' },
-    { name: 'Meeting Checklist', icon: ClipboardCheck, path: '/meeting-checklist' },
-    { name: 'To Do List', icon: CheckCircle2, path: '/todo' },
-    { name: 'Other', icon: Layers, path: '/other' },
+    { name: 'Reports', icon: BarChart3, path: '/reports', visKey: 'reports' },
+    { name: 'Meeting Checklist', icon: ClipboardCheck, path: '/meeting-checklist', visKey: 'meetingChecklist' },
+    { name: 'To Do List', icon: CheckCircle2, path: '/todo', visKey: 'todoList' },
+    { name: 'Other', icon: Layers, path: '/other', visKey: 'other' },
     { name: 'User Management', icon: Users, path: '/users', roles: ['ADMIN', 'CRM'] },
     { name: 'Settings', icon: Settings, path: '/settings' },
   ];
 
   const pipelineStages = [
-    { key: 'all', name: 'All Leads', icon: Layers, path: '/pipeline/all' },
-    { key: 'lead', name: 'Lead', icon: UserPlus, path: '/pipeline/lead' },
-    { key: 'meeting', name: 'Meeting', icon: Calendar, path: '/pipeline/meeting' },
-    { key: 'sample', name: 'Sample', icon: Package, path: '/pipeline/sample' },
-    { key: 'tech', name: 'Technical Discussion', icon: Cpu, path: '/pipeline/tech' },
-    { key: 'negotiation', name: 'Negotiation', icon: Handshake, path: '/pipeline/negotiation' },
-    { key: 'order', name: 'Order', icon: ShoppingCart, path: '/pipeline/order' },
-    { key: 'closed', name: 'Lost Lead', icon: XCircle, path: '/pipeline/closed' },
+    { key: 'all', name: 'All Leads', icon: Layers, path: '/pipeline/all', visKey: 'allLeads' },
+    { key: 'lead', name: 'Lead', icon: UserPlus, path: '/pipeline/lead', visKey: 'lead' },
+    { key: 'meeting', name: 'Meeting', icon: Calendar, path: '/pipeline/meeting', visKey: 'meeting' },
+    { key: 'sample', name: 'Sample', icon: Package, path: '/pipeline/sample', visKey: 'sample' },
+    { key: 'tech', name: 'Technical Discussion', icon: Cpu, path: '/pipeline/tech', visKey: 'tech' },
+    { key: 'negotiation', name: 'Negotiation', icon: Handshake, path: '/pipeline/negotiation', visKey: 'negotiation' },
+    { key: 'order', name: 'Order', icon: ShoppingCart, path: '/pipeline/order', visKey: 'order' },
+    { key: 'closed', name: 'Lost Lead', icon: XCircle, path: '/pipeline/closed', visKey: 'closed' },
   ];
 
-  const filteredMenu = menuItems.filter(item => !item.roles || (user && item.roles.includes(user.role)));
+  const filteredMenu = menuItems.filter(item => {
+    const roleAllowed = !item.roles || (user && item.roles.includes(user.role));
+    const pageVisible = !item.visKey || pageVisibility[item.visKey] !== false;
+    return roleAllowed && pageVisible;
+  });
+
+  const visiblePipelineStages = pipelineStages.filter(stage => pageVisibility[stage.visKey] !== false);
 
   return (
     <div className={`flex flex-col h-full bg-[#041210] text-slate-400 transition-all duration-300 ${!isMobile ? (collapsed ? 'w-[74px] border-r border-emerald-950/60' : 'w-64 border-r border-emerald-950/60') : 'w-full'} ${className}`}>
@@ -246,12 +267,14 @@ export function Sidebar({ className, onNewLead, isMobile, onNavItemClick, collap
           );
         })}
 
-        {(!collapsed || isMobile) ? (
-          <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-6 border-l-2 border-emerald-500/50 ml-1 pl-2">Lead Tracking</div>
-        ) : (
-          <div className="my-2 border-t border-emerald-950/60" />
+        {visiblePipelineStages.length > 0 && (
+          (!collapsed || isMobile) ? (
+            <div className="text-[11px] font-heading uppercase tracking-wider text-slate-200 font-extrabold px-3 mb-2 mt-6 border-l-2 border-emerald-500/50 ml-1 pl-2">Lead Tracking</div>
+          ) : (
+            <div className="my-2 border-t border-emerald-950/60" />
+          )
         )}
-        {pipelineStages.map((item) => {
+        {visiblePipelineStages.map((item) => {
           const isActive = location.pathname === item.path;
           const count = stageCounts ? (stageCounts[item.key] ?? 0) : 0;
           return (
@@ -390,6 +413,44 @@ export function Shell({ children }: LayoutProps) {
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread'>('all');
   const [noticeText, setNoticeText] = useState('Loading notice text...');
   const [selectedSearchLead, setSelectedSearchLead] = useState<any | null>(null);
+  const [pageVisibility, setPageVisibility] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('crm_page_visibility');
+      if (saved) return { ...DEFAULT_PAGE_VISIBILITY, ...JSON.parse(saved) };
+    } catch {}
+    return DEFAULT_PAGE_VISIBILITY;
+  });
+
+  useEffect(() => {
+    let active = true;
+    async function fetchPageVisibility() {
+      try {
+        const res = await request('/api/page-visibility');
+        if (active && res && typeof res === 'object') {
+          const merged = { ...DEFAULT_PAGE_VISIBILITY, ...res };
+          setPageVisibility(merged);
+          localStorage.setItem('crm_page_visibility', JSON.stringify(merged));
+        }
+      } catch (err) {
+        console.error('Failed to fetch page visibility:', err);
+      }
+    }
+    fetchPageVisibility();
+
+    const handleVisibilityUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<Record<string, boolean>>;
+      if (customEvent.detail) {
+        const merged = { ...DEFAULT_PAGE_VISIBILITY, ...customEvent.detail };
+        setPageVisibility(merged);
+        localStorage.setItem('crm_page_visibility', JSON.stringify(merged));
+      }
+    };
+    window.addEventListener('crm_page_visibility_updated', handleVisibilityUpdate);
+    return () => {
+      active = false;
+      window.removeEventListener('crm_page_visibility_updated', handleVisibilityUpdate);
+    };
+  }, [request]);
 
   const searchResults = useMemo(() => {
     if (!debouncedSearch || debouncedSearch.trim().length < 2) return [];
@@ -658,9 +719,9 @@ export function Shell({ children }: LayoutProps) {
 
   const mobileNavItems = [
     { icon: Home, path: '/', label: 'Home' },
-    { icon: Layers, path: '/other', label: 'Other' },
+    ...(pageVisibility.other !== false ? [{ icon: Layers, path: '/other', label: 'Other' }] : []),
     { icon: PlusCircle, action: () => setIsNewLeadOpen(true), label: 'Add', primary: true },
-    { icon: BarChart3, path: '/reports', label: 'Reports' },
+    ...(pageVisibility.reports !== false ? [{ icon: BarChart3, path: '/reports', label: 'Reports' }] : []),
     { icon: Settings, path: '/settings', label: 'Setup' },
   ];
 
@@ -673,6 +734,7 @@ export function Shell({ children }: LayoutProps) {
           collapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
           stageCounts={stageCounts}
+          pageVisibility={pageVisibility}
         />
       </div>
 
@@ -696,6 +758,7 @@ export function Shell({ children }: LayoutProps) {
                   }} 
                   onNavItemClick={() => setIsMobileMenuOpen(false)}
                   stageCounts={stageCounts}
+                  pageVisibility={pageVisibility}
                 />
               </SheetContent>
             </Sheet>

@@ -38,10 +38,52 @@ import { useApi } from '../lib/api';
 import { toast } from 'sonner';
 import { WhatsappConfig, WhatsappRecipient, WhatsAppLogItem } from '../types';
 
+const DEFAULT_PAGE_VISIBILITY: Record<string, boolean> = {
+  reports: true,
+  meetingChecklist: false,
+  todoList: false,
+  other: true,
+  allLeads: true,
+  lead: true,
+  meeting: true,
+  sample: true,
+  tech: true,
+  negotiation: true,
+  order: true,
+  closed: true,
+};
+
+const PAGE_VISIBILITY_GROUPS = [
+  {
+    title: 'Main Menu Pages',
+    description: 'Control which general menu pages appear in the sidebar and mobile navigation. Home and Settings always remain visible.',
+    items: [
+      { key: 'reports', label: 'Reports', path: '/reports' },
+      { key: 'meetingChecklist', label: 'Meeting Checklist', path: '/meeting-checklist' },
+      { key: 'todoList', label: 'To Do List', path: '/todo' },
+      { key: 'other', label: 'Other', path: '/other' },
+    ],
+  },
+  {
+    title: 'Lead Tracking Pipeline Stages',
+    description: 'Show or hide individual pipeline stages under Lead Tracking in the sidebar.',
+    items: [
+      { key: 'allLeads', label: 'All Leads', path: '/pipeline/all' },
+      { key: 'lead', label: 'Lead', path: '/pipeline/lead' },
+      { key: 'meeting', label: 'Meeting', path: '/pipeline/meeting' },
+      { key: 'sample', label: 'Sample', path: '/pipeline/sample' },
+      { key: 'tech', label: 'Technical Discussion', path: '/pipeline/tech' },
+      { key: 'negotiation', label: 'Negotiation', path: '/pipeline/negotiation' },
+      { key: 'order', label: 'Order', path: '/pipeline/order' },
+      { key: 'closed', label: 'Lost Lead', path: '/pipeline/closed' },
+    ],
+  },
+];
+
 export default function Settings() {
   const { user } = useAuth();
   const { request } = useApi();
-  const [activeTab, setActiveTab] = useState<'profile' | 'whatsapp' | 'notice' | 'nodes'>('whatsapp');
+  const [activeTab, setActiveTab] = useState<'profile' | 'whatsapp' | 'notice' | 'nodes' | 'pages'>('whatsapp');
 
   // Profile States
   const [isSaving, setIsSaving] = useState(false);
@@ -51,6 +93,16 @@ export default function Settings() {
   // Notice States
   const [notice, setNotice] = useState('');
   const [isSavingNotice, setIsSavingNotice] = useState(false);
+
+  // Page Visibility States
+  const [pageVisibility, setPageVisibility] = useState<Record<string, boolean>>(() => {
+    try {
+      const saved = localStorage.getItem('crm_page_visibility');
+      if (saved) return { ...DEFAULT_PAGE_VISIBILITY, ...JSON.parse(saved) };
+    } catch {}
+    return DEFAULT_PAGE_VISIBILITY;
+  });
+  const [isSavingPages, setIsSavingPages] = useState(false);
 
   // WhatsApp Maytapi States
   const [selectedTemplateKey, setSelectedTemplateKey] = useState<'reschedule' | 'meeting' | 'custom'>('reschedule');
@@ -134,6 +186,19 @@ Lead **$(Id)** - **$(Party Name)** requires your attention in the CRM.
         .catch(err => console.error('Failed to load notice:', err));
     }
 
+    // Load Page Visibility for Admin
+    if (user?.role === 'ADMIN') {
+      request('/api/page-visibility')
+        .then(res => {
+          if (res && typeof res === 'object') {
+            const merged = { ...DEFAULT_PAGE_VISIBILITY, ...res };
+            setPageVisibility(merged);
+            localStorage.setItem('crm_page_visibility', JSON.stringify(merged));
+          }
+        })
+        .catch(err => console.error('Failed to load page visibility:', err));
+    }
+
     // Load WhatsApp Config & Logs
     setIsLoadingWa(true);
     fetchWhatsAppLogs();
@@ -167,6 +232,25 @@ Lead **$(Id)** - **$(Party Name)** requires your attention in the CRM.
       console.error('Failed to fetch whatsapp logs:', err);
     } finally {
       setIsLoadingLogs(false);
+    }
+  };
+
+  const handleSavePageVisibility = async () => {
+    setIsSavingPages(true);
+    try {
+      const res = await request('/api/page-visibility', {
+        method: 'POST',
+        body: JSON.stringify(pageVisibility),
+      });
+      const updated = res?.visibility ? { ...DEFAULT_PAGE_VISIBILITY, ...res.visibility } : pageVisibility;
+      setPageVisibility(updated);
+      localStorage.setItem('crm_page_visibility', JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent('crm_page_visibility_updated', { detail: updated }));
+      toast.success('Page visibility settings saved!');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to save page visibility settings');
+    } finally {
+      setIsSavingPages(false);
     }
   };
 
@@ -430,6 +514,21 @@ Lead **$(Id)** - **$(Party Name)** requires your attention in the CRM.
             >
               <Megaphone size={15} />
               <span>Notice Board</span>
+            </button>
+          )}
+
+          {user?.role === 'ADMIN' && (
+            <button 
+              type="button"
+              onClick={() => setActiveTab('pages')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-heading font-bold uppercase tracking-wider transition-all ${
+                activeTab === 'pages' 
+                  ? 'bg-indigo-600 text-white shadow-sm' 
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              <Layers size={15} />
+              <span>Pages / Menu</span>
             </button>
           )}
 
@@ -1172,6 +1271,71 @@ Lead **$(Id)** - **$(Party Name)** requires your attention in the CRM.
                    <p className="text-xs text-slate-400 font-medium">All API tokens and credentials are securely stored with role-based administrative access.</p>
                 </div>
              </CardContent>
+          </Card>
+        )}
+
+        {/* TAB 5: PAGE VISIBILITY (ADMIN ONLY) */}
+        {activeTab === 'pages' && user?.role === 'ADMIN' && (
+          <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-white">
+            <CardHeader className="pb-4 border-b border-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <CardTitle className="text-sm font-heading font-bold uppercase tracking-widest text-slate-800 flex items-center gap-2">
+                  <Layers size={16} className="text-indigo-600" />
+                  Sidebar &amp; Page Visibility
+                </CardTitle>
+                <CardDescription className="text-xs font-medium text-slate-400 mt-1">
+                  Toggle which pages are shown or hidden in the sidebar navigation across the CRM.
+                </CardDescription>
+              </div>
+              <Button
+                type="button"
+                onClick={handleSavePageVisibility}
+                disabled={isSavingPages}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white font-heading font-bold text-xs uppercase tracking-wider rounded-xl px-5 shrink-0"
+              >
+                {isSavingPages ? 'Saving...' : 'Save Visibility'}
+              </Button>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-6">
+              {PAGE_VISIBILITY_GROUPS.map((group) => (
+                <div key={group.title} className="space-y-3">
+                  <div>
+                    <h3 className="text-xs font-heading font-bold uppercase tracking-wider text-slate-700">{group.title}</h3>
+                    <p className="text-xs text-slate-400 mt-0.5">{group.description}</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {group.items.map((item) => {
+                      const isVisible = pageVisibility[item.key] !== false;
+                      return (
+                        <div
+                          key={item.key}
+                          className={`flex items-center justify-between p-3.5 rounded-xl border transition-all ${
+                            isVisible
+                              ? 'bg-emerald-50/40 border-emerald-200/70'
+                              : 'bg-slate-50/70 border-slate-200/70'
+                          }`}
+                        >
+                          <div className="min-w-0 pr-3">
+                            <Label htmlFor={`vis-${item.key}`} className="text-sm font-heading font-semibold text-slate-800 cursor-pointer block truncate">
+                              {item.label}
+                            </Label>
+                            <span className="text-[11px] font-mono text-slate-400 block truncate">{item.path}</span>
+                          </div>
+                          <Switch
+                            id={`vis-${item.key}`}
+                            checked={isVisible}
+                            onCheckedChange={(checked) =>
+                              setPageVisibility((prev) => ({ ...prev, [item.key]: checked }))
+                            }
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <Separator className="bg-slate-100 mt-4" />
+                </div>
+              ))}
+            </CardContent>
           </Card>
         )}
       </div>

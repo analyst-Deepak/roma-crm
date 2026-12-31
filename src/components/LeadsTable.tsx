@@ -1423,7 +1423,7 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
       onSuccess={fetchData} 
     />
 
-    <div className="rounded-xl border border-border bg-white overflow-hidden shadow-sm">
+    <div className="md:rounded-xl md:border md:border-border md:bg-white overflow-hidden md:shadow-sm">
       <div className="hidden md:block overflow-x-auto text-slate-900">
         <Table>
         <TableHeader className="bg-slate-50 border-b border-slate-200">
@@ -1493,16 +1493,17 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
       </div>
 
       {/* Mobile Card Layout */}
-      <div className="md:hidden flex flex-col py-2 text-slate-900">
+      <div className="md:hidden flex flex-col gap-2 text-slate-900">
         {loading && data.length === 0 ? (
           [1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="p-4 space-y-3">
-              <Skeleton className="h-4 w-1/2 rounded" />
-              <Skeleton className="h-4 w-3/4 rounded" />
+            <div key={i} className="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+              <Skeleton className="h-3.5 w-1/2 rounded" />
+              <Skeleton className="h-3.5 w-3/4 rounded" />
             </div>
           ))
         ) : table.getRowModel().rows?.length ? (
           table.getRowModel().rows.map((row) => {
+            const leadId = row.original.id || row.original.Id || '';
             const company = row.original['Party Name'] || row.original.company_name || 'Unknown';
             const contact = row.original['Person Name'] || row.original.contact_person || '';
             const mobileNo = row.original['Mobile No. '] || row.original.mobile || '';
@@ -1535,60 +1536,57 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
             return (
               <div
                 key={row.id}
-                className="mx-3 my-2 rounded-2xl border border-slate-300 bg-white shadow-sm overflow-hidden cursor-pointer active:scale-[0.99] transition-transform"
+                className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden cursor-pointer active:scale-[0.99] transition-transform"
                 onClick={() => setSelectedLead(row.original)}
               >
                 {/* Card Header */}
-                <div className="px-4 pt-3.5 pb-3 flex items-start justify-between gap-2">
+                <div className="px-3 pt-2.5 pb-1.5 flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    <div className="font-heading font-bold text-slate-900 text-[15px] leading-tight truncate">{company}</div>
-                    {contact && <div className="text-xs text-slate-500 font-medium mt-0.5 truncate">{contact}</div>}
+                    <div className="font-heading font-bold text-slate-900 text-[13.5px] leading-tight truncate">{company}</div>
+                    {contact && <div className="text-[11px] text-slate-500 font-medium mt-0.5 truncate">{contact}</div>}
                   </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     {isAllStagesView ? (
-                      <span className={`text-[10px] font-heading font-bold uppercase px-2 py-0.5 rounded-full border shadow-2xs ${getLeadCurrentStage(row.original).bg} ${getLeadCurrentStage(row.original).color} ${getLeadCurrentStage(row.original).border}`}>
+                      <span className={`text-[9px] font-heading font-bold uppercase px-2 py-0.5 rounded-full border ${getLeadCurrentStage(row.original).bg} ${getLeadCurrentStage(row.original).color} ${getLeadCurrentStage(row.original).border}`}>
                         {getLeadCurrentStage(row.original).label}
                       </span>
                     ) : status ? (
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${stageColors[status] || 'bg-indigo-100 text-indigo-700'}`}>
+                      <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${stageColors[status] || 'bg-emerald-100 text-emerald-700'}`}>
                         {status.replace('_', ' ')}
                       </span>
                     ) : null}
                     {priority && (
-                      <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${priorityColors[priority] || 'bg-slate-100 text-slate-500'}`}>
+                      <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${priorityColors[priority] || 'bg-slate-100 text-slate-500'}`}>
                         {priority}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Divider */}
-                <div className="h-px bg-slate-100 mx-4" />
-
                 {/* Info Row */}
-                <div className="px-4 py-3 flex flex-wrap gap-x-4 gap-y-2">
+                <div className="px-3 pb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   {mobileNo && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <a
                         href={`tel:${String(mobileNo).replace(/\D/g, '')}`}
-                        className="flex items-center justify-center w-7 h-7 bg-emerald-500 text-white rounded-full shadow-sm shadow-emerald-200 active:scale-95 transition-transform"
+                        className="flex items-center justify-center w-6 h-6 bg-emerald-500 text-white rounded-full shadow-xs active:scale-95 transition-transform"
                         onClick={(e) => e.stopPropagation()}
                         title="Call"
                       >
-                        <Phone size={13} />
+                        <Phone size={11} />
                       </a>
-                      <span className="text-sm font-semibold text-slate-700 tracking-tight">{mobileNo}</span>
+                      <span className="text-xs font-semibold text-slate-700 tracking-tight">{mobileNo}</span>
                     </div>
                   )}
                   {createdAt && (
-                    <div className="flex items-center gap-1 text-xs text-slate-400">
-                      <Calendar size={11} className="shrink-0" />
+                    <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                      <Calendar size={10} className="shrink-0" />
                       <span>{createdAt}</span>
                     </div>
                   )}
                   {district && (
-                    <div className="flex items-center gap-1 text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
-                      <MapPin size={10} className="shrink-0 text-slate-400" />
+                    <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-full">
+                      <MapPin size={9} className="shrink-0 text-slate-400" />
                       {district}
                     </div>
                   )}
@@ -1596,22 +1594,22 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
 
                 {/* Follow-up / Stage date row */}
                 {(followUpDate || plannedDate || rescheduleDate) && (
-                  <div className="px-4 pb-3 flex flex-wrap gap-2">
+                  <div className="px-3 pb-2 flex flex-wrap gap-1.5">
                     {stage?.toLowerCase() === 'cold' && followUpDate && (
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-full">
-                        <Calendar size={11} />
+                      <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
+                        <Calendar size={10} />
                         Follow Up: {formatDateToDMY(followUpDate)}
                       </div>
                     )}
                     {plannedDate && (
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-300 px-2.5 py-1 rounded-full">
-                        <Calendar size={11} />
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">
+                        <Calendar size={10} />
                         {stageDateLabel}: {formatDateToDMY(plannedDate)}
                       </div>
                     )}
                     {rescheduleDate && (
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-100 px-2.5 py-1 rounded-full">
-                        <Calendar size={11} />
+                      <div className="flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-full">
+                        <Calendar size={10} />
                         Reschedule: {formatDateToDMY(rescheduleDate)}
                       </div>
                     )}
@@ -1620,13 +1618,16 @@ const emptyMessage = hasHistoryTab && stageTab === 'history' ? historyConfig.emp
 
                 {/* Action Row */}
                 <div
-                  className="px-4 py-2.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-end gap-1"
+                  className="px-3 py-1.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {(() => {
-                    const actionCell = row.getVisibleCells().find(c => c.column.id === 'actions');
-                    return actionCell ? flexRender(actionCell.column.columnDef.cell, actionCell.getContext()) : null;
-                  })()}
+                  <span className="text-[10px] font-mono font-semibold text-slate-400 truncate">{leadId}</span>
+                  <div className="flex items-center gap-0.5">
+                    {(() => {
+                      const actionCell = row.getVisibleCells().find(c => c.column.id === 'actions');
+                      return actionCell ? flexRender(actionCell.column.columnDef.cell, actionCell.getContext()) : null;
+                    })()}
+                  </div>
                 </div>
               </div>
             );

@@ -159,22 +159,22 @@ export default function NewLeadDialog({ isOpen, onClose, onSuccess }: NewLeadDia
   });
 
   useEffect(() => {
-    if (combinedRecords.length > 0 && !formData.id) {
-      // Auto-generate next sequence ID
-      const ppplIds = combinedRecords
+    if (isOpen && !formData.id) {
+      // Auto-generate next sequence ID (RF-26-0001, RF-26-0002, ...)
+      const rfIds = combinedRecords
         .map(r => r['Id'] || r.id)
-        .filter(id => typeof id === 'string' && id.startsWith('PPPL-26-'))
-        .map(id => parseInt(id.replace('PPPL-26-', ''), 10))
+        .filter(id => typeof id === 'string' && id.startsWith('RF-26-'))
+        .map(id => parseInt(id.replace('RF-26-', ''), 10))
         .filter(num => !isNaN(num));
       
-      let nextNum = 1424; // Default fallback if no sequence found
-      if (ppplIds.length > 0) {
-        nextNum = ppplIds[ppplIds.length - 1] + 1;
-        while (ppplIds.includes(nextNum)) {
+      let nextNum = 1;
+      if (rfIds.length > 0) {
+        nextNum = Math.max(...rfIds) + 1;
+        while (rfIds.includes(nextNum)) {
           nextNum++;
         }
       }
-      setFormData(prev => ({ ...prev, id: `PPPL-26-${nextNum}` }));
+      setFormData(prev => ({ ...prev, id: `RF-26-${String(nextNum).padStart(4, '0')}` }));
     }
   }, [combinedRecords, isOpen]);
 

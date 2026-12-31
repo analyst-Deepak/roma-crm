@@ -4283,20 +4283,20 @@ var handleCreateLead = async (c) => {
     const entryUserId = user.employee_id || user.id || "";
     const latestLead = await c.env.DB.prepare(`
       SELECT id FROM NEW_FMS 
-      WHERE id LIKE 'PPPL-26-%' 
-      ORDER BY CAST(SUBSTR(id, 9) AS INTEGER) DESC 
+      WHERE id LIKE 'RF-26-%' 
+      ORDER BY CAST(SUBSTR(id, 7) AS INTEGER) DESC 
       LIMIT 1
     `).first();
-    let nextNum = 1746;
+    let nextNum = 1;
     if (latestLead && latestLead.id) {
-      const match2 = latestLead.id.match(/PPPL-26-(\d+)/);
+      const match2 = latestLead.id.match(/RF-26-(\d+)/);
       if (match2) {
         nextNum = parseInt(match2[1], 10) + 1;
       }
     }
-    let leadId = `PPPL-26-${nextNum}`;
+    let leadId = `RF-26-${String(nextNum).padStart(4, "0")}`;
     const requestedId = String(leadData.Id || leadData.id || "").trim();
-    if (requestedId && requestedId.startsWith("PPPL-26-")) {
+    if (requestedId && requestedId.startsWith("RF-26-")) {
       const existing = await c.env.DB.prepare("SELECT id FROM NEW_FMS WHERE id = ?").bind(requestedId).first();
       if (!existing) {
         leadId = requestedId;

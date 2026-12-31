@@ -354,7 +354,7 @@ app.get('/api/leads', authMiddleware, async (c) => {
 });
 
 
-// Create Lead Handler (Auto ID PPPL-26-XXXX)
+// Create Lead Handler (Auto ID RF-26-XXXX)
 const handleCreateLead = async (c: any) => {
   try {
     const leadData = await c.req.json();
@@ -364,23 +364,23 @@ const handleCreateLead = async (c: any) => {
     // Calculate maximum numeric sequence ID in database
     const latestLead: any = await c.env.DB.prepare(`
       SELECT id FROM NEW_FMS 
-      WHERE id LIKE 'PPPL-26-%' 
-      ORDER BY CAST(SUBSTR(id, 9) AS INTEGER) DESC 
+      WHERE id LIKE 'RF-26-%' 
+      ORDER BY CAST(SUBSTR(id, 7) AS INTEGER) DESC 
       LIMIT 1
     `).first();
 
-    let nextNum = 1746;
+    let nextNum = 1;
     if (latestLead && latestLead.id) {
-      const match = latestLead.id.match(/PPPL-26-(\d+)/);
+      const match = latestLead.id.match(/RF-26-(\d+)/);
       if (match) {
         nextNum = parseInt(match[1], 10) + 1;
       }
     }
 
-    let leadId = `PPPL-26-${nextNum}`;
+    let leadId = `RF-26-${String(nextNum).padStart(4, '0')}`;
     // If client requested a specific ID, verify it does not already exist
     const requestedId = String(leadData.Id || leadData.id || '').trim();
-    if (requestedId && requestedId.startsWith('PPPL-26-')) {
+    if (requestedId && requestedId.startsWith('RF-26-')) {
       const existing: any = await c.env.DB.prepare("SELECT id FROM NEW_FMS WHERE id = ?").bind(requestedId).first();
       if (!existing) {
         leadId = requestedId;

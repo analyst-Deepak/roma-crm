@@ -387,6 +387,7 @@ export function Shell({ children }: LayoutProps) {
   const [leads, setLeads] = useState<any[]>([]);
   const [hasNotified, setHasNotified] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread'>('all');
   const [noticeText, setNoticeText] = useState('Loading notice text...');
   const [selectedSearchLead, setSelectedSearchLead] = useState<any | null>(null);
 
@@ -585,6 +586,12 @@ export function Shell({ children }: LayoutProps) {
       setReadNotifications(updated);
       localStorage.setItem('crm_read_notifications', JSON.stringify(updated));
     }
+  };
+
+  const markAllAsRead = () => {
+    const allIds = Array.from(new Set([...readNotifications, ...todayNotifications.map(l => String(l.id))]));
+    setReadNotifications(allIds);
+    localStorage.setItem('crm_read_notifications', JSON.stringify(allIds));
   };
 
   const unreadCount = useMemo(() => {
@@ -789,140 +796,189 @@ export function Shell({ children }: LayoutProps) {
               {isNotificationsOpen && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setIsNotificationsOpen(false)} />
-                  <div className="fixed top-16 left-4 right-4 lg:left-auto lg:right-4 w-auto lg:w-96 z-[9999] shadow-2xl animate-in fade-in slide-in-from-top-3 duration-200">
-                    {/* Glass card */}
-                    <div className="bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-300/80 overflow-hidden">
-                      {/* Header */}
-                      <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2.5">
-                            <div className="bg-white/20 rounded-xl p-1.5">
-                              <Bell size={16} className="text-white" />
-                            </div>
-                            <div>
-                              <p className="text-white font-heading font-bold text-sm tracking-wide">Notifications</p>
-                              <p className="text-emerald-100 text-[10px] font-sans">
-                                {unreadCount > 0 ? `${unreadCount} reminder${unreadCount > 1 ? 's' : ''} due today` : 'All caught up!'}
-                              </p>
-                            </div>
-                          </div>
+                  <div className="fixed top-14 left-3 right-3 lg:left-auto lg:right-4 w-auto lg:w-[380px] z-[9999] animate-in fade-in slide-in-from-top-2 duration-200">
+                    {/* Facebook-style Notification Panel */}
+                    <div className="bg-white rounded-2xl shadow-[0_12px_40px_-8px_rgba(0,0,0,0.2)] border border-slate-200/90 overflow-hidden">
+                      {/* Clean White Header */}
+                      <div className="px-4 pt-3.5 pb-2.5 bg-white border-b border-slate-100">
+                        <div className="flex items-center justify-between mb-2.5">
+                          <h3 className="text-lg font-heading font-bold text-slate-900 tracking-tight">Notifications</h3>
                           <div className="flex items-center gap-1.5">
                             {pushPermission !== 'granted' && pushPermission !== 'unsupported' && (
                               <button
                                 type="button"
                                 onClick={requestPushPermission}
-                                className="text-[10px] font-bold uppercase tracking-wider bg-white/20 hover:bg-white/30 text-white px-2 py-1 rounded-lg transition-colors"
+                                className="text-[10px] font-bold uppercase tracking-wider bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full transition-colors"
                               >
                                 Enable Push
                               </button>
                             )}
+                            {unreadCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={markAllAsRead}
+                                className="text-[11px] font-semibold text-emerald-600 hover:bg-emerald-50 px-2 py-1 rounded-lg transition-colors"
+                              >
+                                Mark all read
+                              </button>
+                            )}
                             <button
                               onClick={() => setIsNotificationsOpen(false)}
-                              className="text-white/70 hover:text-white hover:bg-white/20 rounded-lg p-1 transition-all"
+                              className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors"
                             >
-                              <X size={16} />
+                              <X size={15} />
                             </button>
                           </div>
+                        </div>
+
+                        {/* Facebook-style All / Unread Tabs */}
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setNotifFilter('all')}
+                            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                              notifFilter === 'all'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setNotifFilter('unread')}
+                            className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                              notifFilter === 'unread'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            <span>Unread</span>
+                            {unreadCount > 0 && (
+                              <span className="bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full leading-tight">
+                                {unreadCount}
+                              </span>
+                            )}
+                          </button>
                         </div>
                       </div>
 
                       {/* Body */}
-                      <div className="max-h-80 overflow-y-auto">
-                        {todayNotifications.length > 0 ? (
-                          <div className="divide-y divide-slate-100">
-                            {todayNotifications.map((l, index) => {
-                              const partyName = l['Party Name'] || l.company_name || 'Prospect';
-                              const spName = l.sales_person_name || l['Sales Person Name'] || l.owner_id || 'Unassigned';
-                              const mobile = l['Mobile No. '] || l.mobile || '';
-                              const isMeeting = l._notifType === 'MEETING' || l._notifType === 'RESCHEDULE';
-                              const isReschedule = l._notifType === 'RESCHEDULE';
-                              const isRead = readNotifications.includes(String(l.id));
-                              return (
-                                <div 
-                                  key={l.id || index} 
-                                  onClick={() => {
-                                    markAsRead(String(l.id));
-                                    setSelectedSearchLead(l);
-                                    setIsNotificationsOpen(false);
-                                  }}
-                                  className={`px-5 py-3.5 transition-all group cursor-pointer relative ${
-                                    isRead 
-                                      ? 'bg-white hover:bg-slate-50/60 opacity-75' 
-                                      : 'bg-emerald-50/30 hover:bg-emerald-50/60 font-semibold'
-                                  }`}
-                                >
-                                  {/* Unread indicator dot */}
-                                  {!isRead && (
-                                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-emerald-600 rounded-full" />
-                                  )}
-                                  <div className="flex gap-3 items-start pl-1">
-                                    {/* Icon */}
-                                    <div className={`mt-0.5 rounded-xl p-2 shrink-0 transition-colors ${
+                      <div className="max-h-[360px] overflow-y-auto p-1.5">
+                        {(() => {
+                          const visibleNotifications = notifFilter === 'unread'
+                            ? todayNotifications.filter(l => !readNotifications.includes(String(l.id)))
+                            : todayNotifications;
+
+                          if (visibleNotifications.length === 0) {
+                            return (
+                              <div className="flex flex-col items-center justify-center py-10 px-4 gap-2.5">
+                                <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center">
+                                  <Bell size={22} className="text-slate-400" />
+                                </div>
+                                <p className="text-slate-800 font-semibold text-sm">
+                                  {notifFilter === 'unread' ? 'No unread notifications' : 'All caught up!'}
+                                </p>
+                                <p className="text-slate-400 text-xs text-center font-sans">
+                                  {notifFilter === 'unread' ? 'You have read all reminders for today.' : 'No meetings or follow-ups scheduled for today.'}
+                                </p>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div className="space-y-0.5">
+                              {visibleNotifications.map((l, index) => {
+                                const partyName = l['Party Name'] || l.company_name || 'Prospect';
+                                const spName = l.sales_person_name || l['Sales Person Name'] || l.owner_id || 'Unassigned';
+                                const mobile = l['Mobile No. '] || l.mobile || '';
+                                const isMeeting = l._notifType === 'MEETING';
+                                const isReschedule = l._notifType === 'RESCHEDULE';
+                                const isRead = readNotifications.includes(String(l.id));
+                                const initials = String(partyName).trim().slice(0, 2).toUpperCase();
+
+                                return (
+                                  <div 
+                                    key={l.id || index} 
+                                    onClick={() => {
+                                      markAsRead(String(l.id));
+                                      setSelectedSearchLead(l);
+                                      setIsNotificationsOpen(false);
+                                    }}
+                                    className={`px-2.5 py-2.5 rounded-xl transition-colors group cursor-pointer flex items-center gap-3 ${
                                       isRead 
-                                        ? 'bg-slate-100 text-slate-500' 
-                                        : isMeeting
-                                          ? 'bg-emerald-100 text-emerald-600 group-hover:bg-emerald-200'
-                                          : 'bg-amber-100 text-amber-600 group-hover:bg-amber-200'
-                                    }`}>
-                                      {isMeeting ? <Calendar size={13} /> : <PhoneCall size={13} />}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className={`text-[13px] leading-snug truncate ${
-                                        isRead ? 'text-slate-600 font-medium' : 'text-slate-900 font-bold'
+                                        ? 'hover:bg-slate-100/80' 
+                                        : 'bg-emerald-50/50 hover:bg-emerald-50/80'
+                                    }`}
+                                  >
+                                    {/* Avatar + Overlay Badge Icon (Facebook style) */}
+                                    <div className="relative shrink-0">
+                                      <div className={`w-11 h-11 rounded-full flex items-center justify-center font-heading font-bold text-sm shadow-xs ${
+                                        isRead
+                                          ? 'bg-slate-200 text-slate-600'
+                                          : 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white'
                                       }`}>
-                                        {partyName}
-                                      </p>
-                                      <p className="text-[11px] text-slate-500 font-sans mt-0.5">
-                                        {isReschedule ? 'Rescheduled today' : isMeeting ? 'Meeting today' : 'Follow-up'} by <span className="font-semibold text-emerald-600">{spName}</span>
-                                      </p>
-                                      {mobile && (
-                                        <p className="text-[10px] text-slate-400 font-mono mt-1">{mobile}</p>
-                                      )}
-                                    </div>
-                                    {/* Badge */}
-                                    {!isRead ? (
-                                      <span className={`shrink-0 border text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full ${
+                                        {initials}
+                                      </div>
+                                      <span className={`absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center text-white shadow-xs ${
                                         isReschedule
-                                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                          ? 'bg-amber-500'
                                           : isMeeting
-                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                            : 'bg-rose-50 text-rose-600 border-rose-100'
+                                            ? 'bg-emerald-600'
+                                            : 'bg-sky-500'
                                       }`}>
-                                        {isReschedule ? 'Reschedule' : isMeeting ? 'Meeting' : 'Today'}
+                                        {isReschedule ? <Clock size={10} /> : isMeeting ? <Calendar size={10} /> : <PhoneCall size={10} />}
                                       </span>
-                                    ) : (
-                                      <span className="shrink-0 bg-slate-50 text-slate-400 border border-slate-100 text-[9px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full">
-                                        Read
-                                      </span>
+                                    </div>
+
+                                    {/* Content */}
+                                    <div className="flex-1 min-w-0">
+                                      <p className={`text-[13px] leading-snug line-clamp-2 ${
+                                        isRead ? 'text-slate-600' : 'text-slate-900'
+                                      }`}>
+                                        <span className="font-bold">{partyName}</span>{' '}
+                                        {isReschedule
+                                          ? 'is rescheduled for today'
+                                          : isMeeting
+                                            ? 'has a meeting scheduled today'
+                                            : 'has a follow-up due today'}{' '}
+                                        <span className="text-slate-500">({spName})</span>
+                                      </p>
+                                      <div className="flex items-center gap-1.5 mt-1">
+                                        <span className={`text-[11px] font-semibold ${
+                                          isRead ? 'text-slate-400' : 'text-emerald-600'
+                                        }`}>
+                                          {isReschedule ? 'Rescheduled Today' : isMeeting ? 'Meeting Today' : 'Follow-up Today'}
+                                        </span>
+                                        {mobile && (
+                                          <>
+                                            <span className="text-slate-300 text-[10px]">•</span>
+                                            <span className="text-[11px] text-slate-400 font-mono">{mobile}</span>
+                                          </>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {/* Unread Dot */}
+                                    {!isRead && (
+                                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0 mr-1" />
                                     )}
                                   </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <div className="flex flex-col items-center justify-center py-10 px-4 gap-3">
-                            <div className="bg-emerald-50 rounded-full p-4">
-                              <CheckCircle2 size={28} className="text-emerald-500" />
+                                );
+                              })}
                             </div>
-                            <p className="text-slate-700 font-semibold text-sm">All caught up!</p>
-                            <p className="text-slate-400 text-xs text-center font-sans">No follow-ups scheduled for today.</p>
-                          </div>
-                        )}
+                          );
+                        })()}
                       </div>
 
                       {/* Footer */}
-                      <div className="border-t border-slate-100 px-5 py-3 bg-slate-50/60 flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 text-slate-400">
-                          <Clock size={11} />
-                          <span className="text-[10px] font-sans">Updates every 30s</span>
-                        </div>
+                      <div className="border-t border-slate-100 p-2 bg-white">
                         <Link 
-                          to="/leads" 
+                          to="/pipeline/all" 
                           onClick={() => setIsNotificationsOpen(false)}
-                          className="text-[10px] text-emerald-600 font-semibold font-heading uppercase tracking-wider cursor-pointer hover:text-emerald-800 transition-colors"
+                          className="block w-full text-center py-1.5 rounded-lg text-xs text-emerald-600 font-semibold hover:bg-emerald-50 transition-colors"
                         >
-                          View All Leads →
+                          See all leads
                         </Link>
                       </div>
                     </div>
